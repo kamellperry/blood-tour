@@ -52,8 +52,16 @@ try {
   await page.getByText('Return to lesson').click()
   await page.locator('.fork').waitFor()
   assert.equal(await source.inputValue(), changed)
-  await page.locator('aside .play-link').click()
+  await source.fill(changed + '\n// updated in lesson')
+  await page.getByText('Open saved copy').click()
   await page.locator('#download').waitFor()
+  assert.equal(await source.inputValue(), own)
+  await page.locator('#reset').click()
+  assert.equal(await source.inputValue(), changed + '\n// updated in lesson')
+  await page.getByText('Undo reset').click()
+  assert.equal(await source.inputValue(), own)
+  await page.locator('aside .play-link').click()
+  await page.waitForURL('**#playground')
   assert.equal(await source.inputValue(), own)
   const wait = page.waitForEvent('download')
   await page.locator('#download').click()
@@ -73,6 +81,7 @@ try {
     isMobile: true,
     hasTouch: true,
   })
+  if (!url) await mobile.context().setOffline(true)
   await mobile.goto((url || pathToFileURL('.build/site/offline.html').href) + '#hello-blood')
   for (const route of ['lesson', 'playground']) {
     if (route === 'playground') {

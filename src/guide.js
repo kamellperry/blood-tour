@@ -78,7 +78,7 @@ export const chapters = [
   ),
   chapter(
     'Concurrency',
-    'Join two tasks and see where the order of operations matters.',
+    'Wait for both tasks to finish or take the first answer.',
     'two-tasks-one-result',
     concepts.tasks,
   ),

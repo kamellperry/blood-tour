@@ -1286,6 +1286,9 @@ aside .play-link {
   }
 }
 @media (max-width: 374px) {
+  .edit {
+    margin-inline: -10px;
+  }
   header .brand svg {
     width: 76px;
   }

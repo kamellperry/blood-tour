@@ -369,7 +369,7 @@ export const lessons = [
     paragraphs: [
       '`count` trims the input, then parses an unsigned integer. A nonnumeric value can fail with `Malformed`. A number too large for `u64` can fail with `Overflow`. The helper forwards both failures.',
       'The page supplies a default with `?? 12`. The order converts the same call to an `Option<u64>` with `try`. It can check whether a value was present with `is_some()`.',
-      'Neither choice keeps the reason for the failure. If you need to tell the customer what to fix, handle the error with `catch`.',
+      'Neither choice keeps the reason for the failure. If you need to tell the customer what to fix, use `catch` to [match the failure](#syntax-at-a-glance) and read its fields.',
     ],
     task: 'Try the strings `"12"`, `" 0 "` and `"18446744073709551616"`. Predict which ones will use the fallback.',
     hint: 'Zero is a valid unsigned integer. The last number is one larger than the maximum `u64`.',

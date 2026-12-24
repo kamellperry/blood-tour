@@ -46,11 +46,11 @@ export const setup = {
         'Start with a working terminal',
         'Run these commands in the project folder, inside the editor if it has a terminal. If they work in a separate shell only, restart your editor after updating `PATH`.',
         ['blood --version', 'blood check'],
-        'The [upstream editor files](https://github.com/anomalyco/blood/tree/v0.0.22/editors) provide syntax highlighting. To follow the steps below, extract the [source archive](https://github.com/anomalyco/blood/archive/refs/tags/v0.0.22.zip) somewhere outside your project. The paths below start at the root of that archive.',
+        'The [upstream editor files](https://github.com/anomalyco/blood/tree/v0.0.22/editors) provide syntax highlighting. To follow the steps below, extract the [source archive](https://github.com/anomalyco/blood/archive/refs/tags/v0.0.22.zip) somewhere outside your project. Open the extracted folder that contains `editors` and `compiler`. All paths below start there.',
       ],
       [
         'VS Code and Cursor',
-        'The [TextMate extension](https://github.com/anomalyco/blood/tree/v0.0.22/editors/textmate) handles highlighting, brackets, and comments. To build a VSIX with Bun, run these commands in the extracted source tree.',
+        'The [TextMate extension](https://github.com/anomalyco/blood/tree/v0.0.22/editors/textmate) handles highlighting, brackets, and comments. With [Bun](https://bun.sh/) installed, run these commands from the extracted folder to build an extension file (VSIX).',
         ['cd editors/textmate', 'bun x @vscode/vsce package'],
         'In the editor’s Extensions menu, choose Install from VSIX and select the generated file. Reopen `main.blood` and check that the language mode says Blood.',
       ],
@@ -79,7 +79,7 @@ export const setup = {
     sections: [
       [
         'Give the agent the right version',
-        'Open the package root in your coding tool. A project created by `blood new` includes `AGENTS.md`. If your tool doesn’t read it automatically, point it there. Link the [Blood skill for 0.0.22](https://github.com/anomalyco/blood/blob/v0.0.22/skills/blood/SKILL.md) or use the copy in `share/skill/SKILL.md` inside the toolchain.',
+        'Open the package root in your coding tool. A project created by `blood new` includes `AGENTS.md`. If your tool doesn’t read it automatically, point it there. Link the [Blood skill for 0.0.22](https://github.com/anomalyco/blood/blob/v0.0.22/skills/blood/SKILL.md) or use the installed copy at `~/.blood/toolchains/v0.0.22/share/skill/SKILL.md` on macOS or Linux.',
         'Try a read-only request first. In the project from [installation](#installation), the result should mention `tour.greet` and the test named `greets`.',
         [
           'Read AGENTS.md and the Blood skill for my installed version.',
@@ -174,7 +174,7 @@ export const concepts = {
       ],
       [
         'When one answer is enough',
-        '`race` takes the first result and asks the remaining work to stop. Cancellation is cooperative. The enclosing scope still waits for its tasks to finish before it returns. A slow task that ignores cancellation can delay that return.',
+        '`race` takes the first result, even if it’s a failure. Use `race_ok` when you need the first success. Once a winner emerges, the remaining tasks are asked to stop. Cancellation is cooperative. The enclosing scope still waits for its tasks to finish before it returns. A slow task that ignores cancellation can delay that return.',
       ],
       [
         'What to check locally',
@@ -204,7 +204,7 @@ export const concepts = {
       [
         'Add a display',
         'Print the chosen titles and the unused time. Keep the output call outside the calculation so your tests never have to inspect a printed message.',
-        'For a second version, have a caller provide the queue through a service. Use [an in-memory filesystem](#an-in-memory-filesystem) in the test.',
+        'For a second version, read the time budget from `seconds.txt`. Put just `210` in the file. Use [an in-memory filesystem](#an-in-memory-filesystem) in your test and [parse the number](#choose-who-sets-the-default). Decide what the player should do if the file is missing.',
       ],
     ],
   },
@@ -226,7 +226,7 @@ export const refs = [
           'count += 1',
           '// This is a comment',
         ],
-        'Use `u64` for nonnegative counts, `i64` for signed arithmetic, and `f64` for floating point. Subtracting one from unsigned zero is an error in checked arithmetic. Convert explicitly with `.to_u64()` when the value fits.',
+        'Use `u64` for nonnegative counts, `i64` for signed arithmetic, and `f64` for floating point. Subtracting one from unsigned zero is an error in checked arithmetic. Check that an `i64` is nonnegative before converting it with `.to_u64()`. The conversion turns `-1` into the largest unsigned value. [Try a stock count](#variables-and-numbers).',
       ],
       [
         'Text',
@@ -237,7 +237,7 @@ export const refs = [
           'let label = "Price: $$5"',
           'label.push(" today")',
         ],
-        '`\\n` starts a new line. `.len()` counts UTF-8 bytes. Use `.chars()` to iterate Unicode scalar values.',
+        '`\\n` starts a new line. `.len()` counts UTF-8 bytes. Use `.chars()` to iterate Unicode scalar values. [Compare the two counts](#name-the-unit-you-count).',
       ],
       [
         'Functions and branches',
@@ -246,7 +246,7 @@ export const refs = [
           '    if n < 0 { "negative" } else { "nonnegative" }',
           '}',
         ],
-        'The final expression supplies the result. An early `return` exits immediately. Use `==` for equality, `!=` for inequality, `&&` for both and `||` for either.',
+        'The final expression supplies the result. An early `return` exits immediately. Use `==` for equality, `!=` for inequality, `&&` for both and `||` for either. [Use a condition](#choices-with-if).',
       ],
       [
         'Repetition',
@@ -255,7 +255,7 @@ export const refs = [
           'for i in 1..=3 {}  // 1, 2, 3',
           'while count > 0 { count -= 1 }',
         ],
-        'The right end of `..` is excluded. `..=` includes it. `break` stops the loop. `continue` skips to the next pass.',
+        'The right end of `..` is excluded. `..=` includes it. `break` stops the loop. `continue` skips to the next pass. [Compare ranges](#counting-with-ranges).',
       ],
       [
         'Collections',
@@ -267,16 +267,43 @@ export const refs = [
           '    assert title == "Blue"',
           '}',
         ],
-        'Indexing starts at zero. `names[i]` traps outside the vector. `get_view` returns a borrowed value when present. `get_cloned` gives an independent copy. `Map<K,V>.lookup` returns an option.',
+        'Indexing starts at zero. `names[i]` traps outside the vector. `get_view` returns a borrowed value when present. `get_cloned` gives an independent copy. `Map<K,V>.lookup` returns an option. [Handle a missing item](#looking-up-an-item).',
       ],
       [
         'Reading a signature',
         ['pub fn f(x: T) -> U needs { S } fails { E }'],
-        'Read this schematic signature left to right. The exported function borrows a T, returns a U, uses service S and may fail with E. `mut x` lends write access. `move x` transfers ownership. `?` propagates a failure and `??` chooses a fallback.',
+        'Read this schematic signature left to right. The exported function borrows a T, returns a U, uses service S and may fail with E. `mut x` lends write access. `move x` transfers ownership. `?` propagates a failure and `??` chooses a fallback. [Read a service declaration](#effects).',
+      ],
+      [
+        'Catching a failure',
+        'In [Propagating a failure](#where-to-handle-failure), replace the line that sets `sound` with this expression.',
+        [
+          'let sound = try { volume(12)? } catch {',
+          '    TooLoud { level } => "Cannot play at $level"',
+          '}',
+        ],
+        'The `?` sends the failure to the surrounding `catch`. Matching `TooLoud` gives you the rejected level, so the message can say which setting failed. Change `12` to `8` and the string comes straight from `volume`.',
+      ],
+      [
+        'Function contracts',
+        'A volume control that turns the sound down by one needs a positive starting value. `requires` states what the caller must supply. `ensures` names the result and checks a promise about it when the function returns successfully.',
+        [
+          'namespace tour',
+          '',
+          'priv fn quieter(volume: u8) -> u8',
+          '    requires volume > 0',
+          '    ensures { result => result < volume }',
+          '{',
+          '    volume - 1',
+          '}',
+          '',
+          'pub fn main() -> u8 { quieter(10) }',
+        ],
+        'Paste this program into the [playground](#playground). You should see `9`. Change `10` to `0`. Blood can prove that this call breaks the contract before it runs. Other violations can trap at runtime. For input you expect might be invalid, [return a failure](#where-to-handle-failure) so the caller can respond.',
       ],
       [
         'Choosing a shape',
-        'Use a `struct` when fields coexist. Use an `enum` when only one alternative can hold. Use `Option<T>` for a value that may be absent and `fails` when a caller needs to handle an error. `match` requires all cases.',
+        'Use a `struct` when fields coexist. Use an `enum` when only one alternative can hold. Use `Option<T>` for a value that may be absent and `fails` when a caller needs to handle an error. `match` requires all cases. [Match the states of a music player](#one-state-at-a-time).',
       ],
     ],
     slug: 'syntax-at-a-glance',
@@ -332,17 +359,17 @@ export const refs = [
     sections: [
       [
         'What runs on your device',
-        'The original examples are precompiled WebAssembly. For edits and tests, the browser loads the Blood 0.0.22 checker and virtual machine. The first download is about 12 MB. Your source stays in the browser.',
-        'The browser runs one file with a small library for the lessons. It captures standard output, stores files in memory, and runs tasks sequentially. Programs have a step limit. Use a [local project](#installation) for the full library, multiple files, native services, and parallel execution.',
+        'The original examples are precompiled WebAssembly. For playground programs, edits, and tests, the browser loads the Blood 0.0.22 checker and virtual machine. The first download is about 12 MB. Your source stays in the browser.',
+        'Use `namespace tour` and a public `main` function in a single file. The playground uses the same small library as the lessons. It captures standard output, stores files in memory, and runs tasks sequentially. Programs have a step limit. Use a [local project](#installation) for the full library, multiple files, native services, and parallel execution.',
       ],
       [
         'Keep your work',
-        'The browser remembers each lesson and your [playground](#playground) separately when site storage is available. Clearing site data clears those drafts. Download `main.blood` to keep a file outside the browser.',
-        'The offline edition includes the compiler. It starts with the original examples, so save any edits separately.',
+        'The browser remembers each lesson and your [playground](#playground) separately when site storage is available. Clearing site data clears those drafts. Open a lesson in the playground to experiment on a separate copy. To bring over later changes, reset the copy. Use Download to keep `main.blood` outside the browser.',
+        'The offline edition includes the compiler and the original examples. The download leaves your drafts in this browser. Save each edited file separately.',
       ],
       [
         'Read an error',
-        'In `main.blood:4:9`, the first number is the line and the second is the column. If the compiler reports a missing delimiter, check where the surrounding parentheses or braces begin. For a moved value, trace back to the call that took ownership.',
+        'In `main.blood:4:9`, the first number is the line and the second is the column. The editor highlights that spot. On narrow screens a long line can wrap over several rows. If the compiler reports a missing delimiter, check where the surrounding parentheses or braces begin. For a moved value, trace back to the call that took ownership.',
         'Some errors give a function name and an expression number. The number identifies an expression inside the compiler. Search for the function in your file before looking for the problem.',
       ],
     ],

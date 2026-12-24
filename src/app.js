@@ -106,7 +106,7 @@ function contents() {
     '</h1><p>' +
     home.intro +
     '</p>' +
-    '<p>Write a program for a record shop, then change it as you go. Every example runs in your browser.</p>' +
+    '<p>Follow a record shop from its first sale to a working playlist. Run each example in your browser.</p>' +
     '<div class="entry-links"><a href="#hello-blood">Write your first program →</a><a href="#installation">Install Blood</a></div></div>' +
     '<ol class="chapters">' +
     chapters
@@ -186,7 +186,11 @@ function lab(play) {
   const extra = play ? '<button id="download">Download</button>' : ''
   const fork = play
     ? ''
-    : '<a class="fork" href="#playground/' + current.slug + '">Open in playground</a>'
+    : '<a class="fork" href="#playground/' +
+      current.slug +
+      '">' +
+      (get('playground/' + current.slug) == null ? 'Open in playground' : 'Open saved copy') +
+      '</a>'
   return `<div class="lab">
     <div class="bar"><code>main.blood</code><button id="reset">Reset</button><button class="copy">Copy</button>${extra}</div>
     <div class="edit">

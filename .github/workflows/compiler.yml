@@ -2,6 +2,7 @@ name: Blood in the browser
 on:
   workflow_dispatch:
   push:
+    branches: [browser-compiler, main]
 permissions:
   contents: read
 concurrency:
