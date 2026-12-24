@@ -154,13 +154,48 @@ function openPlayground(slug) {
   editor(draft, true)
 }
 
+const copyButton = `<button type="button" class="copy" aria-label="Copy code">
+  <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <g><rect x="7" y="7" width="10.5" height="10.5" rx="2"/><path d="M12.75 4V3.75A1.75 1.75 0 0 0 11 2H4A2 2 0 0 0 2 4v7a1.75 1.75 0 0 0 1.75 1.75H4"/></g>
+    <path class="check" d="m3.25 10.5 4.5 4.5 9-10"/>
+  </svg>
+  <span role="status"></span>
+</button>`
+
+function enableCopy(button) {
+  const feedback = button.querySelector('[role=status]')
+  let timer
+  button.onclick = async () => {
+    const source = button
+      .closest('.snippet, .lab')
+      .querySelector('textarea, pre:not([aria-hidden])')
+    const editor = source instanceof HTMLTextAreaElement
+    clearTimeout(timer)
+    try {
+      await navigator.clipboard.writeText(editor ? source.value : source.textContent)
+      button.classList.add('copied')
+      feedback.textContent = 'Copied'
+    } catch {
+      if (editor) source.select()
+      else window.getSelection().selectAllChildren(source)
+      feedback.textContent = 'Text selected. Copy manually.'
+    }
+    timer = setTimeout(() => {
+      feedback.textContent = ''
+      button.classList.remove('copied')
+    }, 1800)
+  }
+}
+
 function snippet({ language, lines }) {
   return (
     '<div class="snippet"><pre data-language="' +
     language +
     '">' +
     color(lines.join('\n'), language) +
-    '</pre><button class="copy">Copy</button></div>'
+    '</pre>' +
+    copyButton +
+    '</div>'
   )
 }
 function lab(play) {
@@ -173,7 +208,7 @@ function lab(play) {
       (get('playground/' + current.slug) == null ? 'Open in playground' : 'Open saved copy') +
       '</a>'
   return `<div class="lab">
-    <div class="bar"><code>main.blood</code><button id="reset">Reset</button><button class="copy">Copy</button>${extra}</div>
+    <div class="bar"><code>main.blood</code>${copyButton}<button id="reset">Reset</button>${extra}</div>
     <div class="edit">
       <div class="nums" aria-hidden="true"></div><pre aria-hidden="true"></pre>
       <textarea aria-label="Blood source code" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
@@ -437,19 +472,7 @@ function render() {
   else if (current === home) $('main').innerHTML = '<article>' + contents() + '</article>'
   else bookPage(current)
 
-  document.querySelectorAll('.copy').forEach(
-    (btn) =>
-      (btn.onclick = async () => {
-        const s = btn.closest('.lab') ? $('textarea').value : btn.previousElementSibling.textContent
-        try {
-          await navigator.clipboard.writeText(s)
-          btn.textContent = 'Copied'
-        } catch {
-          btn.textContent = 'Select text'
-        }
-        setTimeout(() => (btn.textContent = 'Copy'), 1600)
-      }),
-  )
+  document.querySelectorAll('.copy').forEach(enableCopy)
   window.scrollTo(0, 0)
 }
 const dialog = $('dialog'),

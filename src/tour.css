@@ -349,12 +349,9 @@ textarea::selection {
   color: var(--soft);
 }
 .snippet {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 10px;
+  position: relative;
   margin: 18px 0 23px;
-  padding: 15px 12px 15px 18px;
+  padding: 15px 18px;
   background: var(--wash);
   border: 1px solid var(--line);
   border-radius: 5px;
@@ -366,15 +363,101 @@ textarea::selection {
   overflow-wrap: anywhere;
   margin: 0;
 }
-.snippet button {
-  padding: 3px 6px;
-  font-size: 13px;
-  min-width: 58px;
+.snippet pre::before {
+  content: '';
+  float: right;
+  width: 36px;
+  height: 1lh;
+}
+.snippet .copy {
+  position: absolute;
+  top: 10px;
+  right: 9px;
+}
+.copy {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: var(--soft);
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 5px;
+  -webkit-tap-highlight-color: transparent;
 }
-.snippet button:hover {
-  color: var(--red);
+.copy:active {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
 }
+.copy .check,
+.copy.copied g {
+  display: none;
+}
+.copy.copied .check {
+  display: block;
+  color: var(--literal);
+}
+.copy span:not(:empty),
+.copy:not(.copied):is(:hover, :focus-visible) span:empty::before {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  right: 0;
+  width: max-content;
+  padding: 4px 8px;
+  border-radius: 4px;
+  color: var(--wash);
+  background: var(--ink);
+  font: 500 12px/1.45 var(--text);
+  pointer-events: none;
+  z-index: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .copy {
+    opacity: 0;
+    pointer-events: none;
+  }
+  :is(.snippet, .lab):hover .copy,
+  .copy:focus-visible,
+  .copy:has(span:not(:empty)) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .copy:is(:hover, :focus-visible) {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+  }
+  .copy:is(:hover, :focus-visible) span:empty::before {
+    content: 'Copy';
+  }
+}
+@media (any-pointer: coarse), (hover: none) {
+  .copy {
+    width: 44px;
+    height: 44px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .snippet .copy {
+    top: 5px;
+    right: 3px;
+  }
+  .snippet pre::before {
+    width: 42px;
+    height: 1.5lh;
+  }
+  .bar .copy span:not(:empty) {
+    right: auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .copy {
+    transition:
+      opacity 120ms,
+      background-color 120ms,
+      color 120ms;
+  }
+}
+
 [data-theme='dark'] .snippet {
   background: #160b0c;
   border-color: #3b2020;
@@ -549,16 +632,7 @@ dialog input {
     gap: 4px;
   }
   .snippet {
-    grid-template-columns: 1fr;
-    padding: 0 12px 12px;
-    gap: 0;
-  }
-  .snippet button {
-    grid-row: 1;
-    justify-self: end;
-    min-height: 40px;
-    text-align: right;
-    padding-right: 0;
+    padding-inline: 12px;
   }
   footer {
     font-size: 14px;

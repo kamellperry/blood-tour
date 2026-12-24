@@ -13,7 +13,12 @@ try {
   })
   const url = process.argv[2]
   if (!url) {
-    const cold = await browser.newPage()
+    const cold = await browser.newPage({ reducedMotion: 'reduce' })
+    await cold.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: (s) => (window.copied = s) },
+      })
+    })
     await cold.route('https://tour.test/**', (route) =>
       route.request().resourceType() === 'document'
         ? route.fulfill({ path: '.build/site/index.html', contentType: 'text/html' })
@@ -34,6 +39,20 @@ try {
         (el) => new Set([...el.children].map((s) => getComputedStyle(s).color)).size > 1,
       ),
     )
+    const copy = cold.getByRole('button', { name: 'Copy code' }).first()
+    const opacity = () => copy.evaluate((el) => getComputedStyle(el).opacity)
+    await cold.mouse.move(0, 0)
+    assert.equal(await opacity(), '0')
+    const before = await command.boundingBox()
+    await command.hover()
+    assert.equal(await opacity(), '1')
+    assert.deepEqual(await command.boundingBox(), before)
+    await cold.mouse.move(0, 0)
+    await cold.locator('article p a').first().focus()
+    await cold.keyboard.press('Tab')
+    assert.equal(await opacity(), '1')
+    await cold.keyboard.press('Enter')
+    assert.equal(await cold.evaluate(() => window.copied), 'blood --version')
     await cold.close()
   }
 
@@ -113,6 +132,13 @@ try {
       await mobile.tap('header .play-link')
       await mobile.locator('#download').waitFor()
     }
+    const copy = mobile.getByRole('button', { name: 'Copy code' })
+    assert.ok(
+      await copy.evaluate(
+        (el) =>
+          getComputedStyle(el).opacity === '1' && el.offsetWidth >= 44 && el.offsetHeight >= 44,
+      ),
+    )
     await mobile.tap('textarea')
     const metrics = await mobile.locator('textarea').evaluate((el) => ({
       font: parseFloat(getComputedStyle(el).fontSize),
