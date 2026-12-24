@@ -359,7 +359,7 @@ export const refs = [
     sections: [
       [
         'What runs on your device',
-        'The original examples are precompiled WebAssembly. For playground programs, edits, and tests, the browser loads the Blood 0.0.22 checker and virtual machine. The first download is about 12 MB. Your source stays in the browser.',
+        'The original examples, including Hello World in the playground, run as precompiled WebAssembly. The first time you run your own code or a test, the page downloads the Blood 0.0.22 checker and virtual machine (about 12 MB). Later runs reuse them in the same tab. Your source stays in the browser.',
         'Use `namespace tour` and a public `main` function in a single file. The playground uses the same small library as the lessons. It captures standard output, stores files in memory, and runs tasks sequentially. Programs have a step limit. Use a [local project](#installation) for the full library, multiple files, native services, and parallel execution.',
       ],
       [

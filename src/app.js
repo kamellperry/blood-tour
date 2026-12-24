@@ -36,6 +36,8 @@ function color(s) {
   }
   return out + esc(s.slice(pos))
 }
+const bundled = new Set(pages.filter((page) => page.code).map((page) => page.code))
+const engine = (code) => (bundled.has(code) ? 'WebAssembly' : 'Blood VM')
 const memory = new Map()
 function get(k) {
   try {
@@ -256,14 +258,14 @@ function editor(p, play) {
       result.textContent = area.value.trim()
         ? 'Run the program to see its output.'
         : 'Start with a namespace and a main function.'
-      $('#engine').textContent = 'Blood VM'
+      $('#engine').textContent = engine(area.value)
       out.classList.remove('bad')
       return
     }
     label.textContent = 'Expected'
     result.textContent = p.output
     out.classList.remove('bad')
-    $('#engine').textContent = area.value === p.code ? 'WebAssembly' : 'Blood VM'
+    $('#engine').textContent = engine(area.value)
     if (area.value !== p.code) {
       label.textContent = 'Output'
       result.textContent = 'Press Run to see your changes.'
@@ -333,8 +335,7 @@ function editor(p, play) {
       (b.onclick = async () => {
         let code = area.value,
           mode = b.dataset.mode
-        $('#engine').textContent =
-          play || mode === 'test' || code !== p.code ? 'Blood VM' : 'WebAssembly'
+        $('#engine').textContent = mode === 'test' ? 'Blood VM' : engine(code)
         panel.classList.add('busy')
         pre.innerHTML = color(code)
         buttons.forEach((x) => (x.disabled = true))
@@ -342,7 +343,7 @@ function editor(p, play) {
         result.textContent = 'Working…'
         out.classList.remove('bad')
         try {
-          const text = await execute(code, play && mode === 'run' ? 'play' : mode, (message) => {
+          const text = await execute(code, mode, (message) => {
             if (area.value === code && area.isConnected) result.textContent = message
           })
           if (area.value === code && area.isConnected) {

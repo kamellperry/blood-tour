@@ -10,7 +10,7 @@ The playground offers a greeting, a blank file and a program with a test. Each h
 
 ## How it runs
 
-The original examples are precompiled WebAssembly. When you run a playground program, an edit or a test, the page loads the Blood 0.0.22 checker and evaluation VM in a Web Worker. The checker compiles the program to Blood’s intermediate representation, which the VM executes. Each run starts with fresh memory. Code and progress stay in your browser.
+The original examples run as precompiled WebAssembly, including the playground greeting. When you run your own program, an edit or a test, the page loads the Blood 0.0.22 checker and evaluation VM in a Web Worker. The checker compiles the program to Blood’s intermediate representation, which the VM executes. Each run starts with fresh memory. Code and progress stay in your browser.
 
 [Save the offline edition](https://kamellperry.github.io/blood-tour/offline.html) to run the examples without a connection. It includes the compiler.
 

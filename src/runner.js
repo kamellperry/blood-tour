@@ -1,6 +1,17 @@
 let worker
 let pending
 
+function watch(phase) {
+  clearTimeout(pending.timer)
+  const message =
+    phase === 'download'
+      ? 'The compiler download stalled. Check your connection and try again.'
+      : phase === 'prepare'
+        ? 'The compiler took too long to start. Try again.'
+        : 'Run timed out. Check your program for an infinite loop.'
+  pending.timer = setTimeout(() => stop(message), phase === 'download' ? 90000 : 60000)
+}
+
 function start() {
   const source = document.getElementById('worker').textContent
   const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
@@ -9,6 +20,7 @@ function start() {
   instance.onmessage = ({ data }) => {
     if (instance !== worker || !pending) return
     if (data.progress) {
+      watch(data.phase)
       pending.progress(data.progress)
       return
     }
@@ -34,11 +46,8 @@ export function execute(code, mode, progress) {
   if (pending) stop('Run cancelled.')
   worker ??= start()
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(
-      () => stop('Run timed out. Check your connection or look for an infinite loop.'),
-      60000,
-    )
-    pending = { resolve, reject, timer, progress }
+    pending = { resolve, reject, progress }
+    watch('run')
     worker.postMessage({ code, mode, base: document.baseURI })
   })
 }
