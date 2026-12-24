@@ -20,7 +20,7 @@ async function receive(url, bytes, offset, cache, report) {
   let timer
   function resetTimeout() {
     clearTimeout(timer)
-    timer = setTimeout(() => controller.abort(), 90000)
+    timer = setTimeout(() => controller.abort(), 12000)
   }
   resetTimeout()
   try {
@@ -36,7 +36,7 @@ async function receive(url, bytes, offset, cache, report) {
       throw Error('The compiler download was incomplete.')
     }
     let saved = offset
-    let last = 0
+    let nextReport = 0
     const reader = response.body.getReader()
     while (true) {
       const { value, done } = await reader.read()
@@ -44,8 +44,8 @@ async function receive(url, bytes, offset, cache, report) {
       resetTimeout()
       bytes.set(value, offset)
       offset += value.length
-      if (performance.now() - last > 250) {
-        last = performance.now()
+      if (performance.now() >= nextReport) {
+        nextReport = performance.now() + 250
         report('Downloading the Blood compiler… ' + Math.floor((offset * 100) / size) + '%')
       }
       while (cache && saved < offset && (offset - saved >= block || offset === size)) {
@@ -96,7 +96,7 @@ export async function download(url, report) {
       return new Response(bytes)
     } catch {
       if (!self.navigator.onLine) break
-      if (!attempt) report('Couldn’t load the compiler. Retrying…')
+      if (!attempt) report('Retrying the compiler download…')
     }
   }
   throw Error('Couldn’t download the compiler. Check your connection and try again.')
