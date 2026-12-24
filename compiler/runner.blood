@@ -14,7 +14,39 @@ priv fn tour_run(input: str) -> str {
         libs.push(("lib${i}.blood", parts[i].clone()))
     }
     if parts[0] == "test" { return tour_tests(parts[1], libs) }
+    if parts[0] == "run" { return tour_program(parts[1], libs) }
     tour_eval(parts[1], parts[0], libs)
+}
+
+priv fn tour_program(source: str, libs: Vec<(str, str)>) -> str {
+    let tree = try { blood.parse(source)? } catch {
+        blood.Rejected { diags } => return tour_rejection(diags)
+    }
+    for item in tree.items {
+        if item.name != "main" { continue }
+        let .Fn { needs_row, fails_row, .. } = item.kind else { continue }
+        if needs_row is .None { return tour_eval(source, "${tree.ns}.main", libs) }
+
+        // A platform main cannot be called. Rename only its declaration and keep byte offsets.
+        let lo = item.name_span.lo.to_u64()
+        let hi = item.name_span.hi.to_u64()
+        let user = "${source[0..lo]}tRun${source[hi..source.len]}"
+        let invoke = if fails_row is .None { "tRun()" } else {
+            "try { tRun()? } catch { _ => return \"Output failed.\" }"
+        }
+        let wrapper = """
+pub fn tour_browser_entry() -> str {
+    provide { std.sys.Capture(std.sys.new_cell<str>("")) } {
+        $invoke
+        std.sys.Transcript.output()
+    }
+}
+"""
+        let response = tour_eval("$user\n$wrapper", "${tree.ns}.tour_browser_entry", libs)
+        if response.starts_with("ok ") { return response }
+        return response.replace(".tRun)", ".main)").replace(".tour_browser_entry)", ".main)")
+    }
+    "error Define fn main() to run this program."
 }
 
 priv fn tour_tests(source: str, libs: Vec<(str, str)>) -> str {

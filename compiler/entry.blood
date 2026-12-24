@@ -1,9 +1,0 @@
-
-pub fn tour_browser_entry() -> str {
-    provide { std.sys.Capture(std.sys.new_cell<str>("")) } {
-        try {
-            tRun()?
-            std.sys.Transcript.output()
-        } catch { _ => "Output failed." }
-    }
-}

@@ -1,7 +1,7 @@
 import { programs } from './programs.js'
 import { runWasm } from './wasm.js'
-import { runSource } from './compiler.js'
-import { entry, library, compilerPath } from '../.build/guest.js'
+import { evaluate } from './compiler.js'
+import { library, compilerPath } from '../.build/guest.js'
 
 let compiler
 
@@ -25,7 +25,7 @@ self.onmessage = async ({ data: { code, mode, base } }) => {
     }
     compiler ??= await loadCompiler(base)
     self.postMessage({ progress: mode === 'test' ? 'Running tests…' : 'Compiling your edit…' })
-    const output = runSource(compiler, code, mode, entry, library)
+    const output = evaluate(compiler, mode, code, library)
     self.postMessage({ output })
   } catch (error) {
     self.postMessage({ error: error.message || 'Could not run this program.' })

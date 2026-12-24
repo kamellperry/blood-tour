@@ -15,7 +15,6 @@ async function bundle(entry) {
 const html = await readFile('src/index.html', 'utf8')
 const css = await readFile('src/tour.css', 'utf8')
 const app = await bundle('app.js')
-const entry = await readFile('compiler/entry.blood', 'utf8')
 const library = await Promise.all(
   (await readdir('compiler/lib')).sort().map((file) => readFile('compiler/lib/' + file, 'utf8')),
 )
@@ -28,8 +27,8 @@ await Bun.write('.build/site/' + filename, wasm)
 async function makeWorker(compilerPath) {
   await Bun.write(
     '.build/guest.js',
-    'export const {entry, library, compilerPath} = ' +
-      JSON.stringify({ entry, library, compilerPath }),
+    'export const {library, compilerPath} = ' +
+      JSON.stringify({ library, compilerPath }),
   )
   return bundle('worker.js')
 }

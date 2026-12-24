@@ -2,16 +2,15 @@ import { test, expect } from 'bun:test'
 import { lessons } from '../src/lessons.js'
 import { programs } from '../src/programs.js'
 import { runWasm } from '../src/wasm.js'
-import { evaluate, runSource } from '../src/compiler.js'
+import { evaluate } from '../src/compiler.js'
 import { readFileSync, readdirSync } from 'node:fs'
 
 const wasm = new WebAssembly.Module(readFileSync(process.env.BLOOD_WASM || 'blood.wasm'))
-const entry = readFileSync('compiler/entry.blood', 'utf8')
 const libs = readdirSync('compiler/lib')
   .sort()
   .map((file) => readFileSync('compiler/lib/' + file, 'utf8'))
 function run(code, mode = 'run') {
-  return runSource(wasm, code, mode, entry, libs)
+  return evaluate(wasm, mode, code, libs)
 }
 
 for (const lesson of lessons) {
@@ -104,4 +103,11 @@ test('compiler checks return types and runs an arbitrary entry', () => {
 test('invalid source cannot become a library input', () => {
   expect(() => run('namespace tour\0namespace std', 'test')).toThrow('NUL')
   expect(() => run('x'.repeat(65537), 'test')).toThrow('64 KiB')
+})
+
+test('main is resolved by Blood, including single-line sources', () => {
+  expect(run('namespace tour; pub fn main() -> u8 { 42 }')).toBe('42')
+  expect(() => run('namespace tour; pub fn main() -> u8 { true }')).toThrow(/type_mismatch/)
+  expect(() => run('namespace tour\npub fn main() { missing() }')).toThrow('main.blood:2:17')
+  expect(() => run(lessons[0].code.slice(0, -3))).toThrow(/unclosed/)
 })
