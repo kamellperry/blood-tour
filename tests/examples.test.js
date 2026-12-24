@@ -24,37 +24,37 @@ function example(slug) {
   return lessons.find((p) => p.slug === slug).code
 }
 test('edits change output', () => {
-  const code = example("variables-and-numbers").replace(
+  const code = example('variables-and-numbers').replace(
     'stock += delivery',
     'stock += delivery\n stock -= 3',
   )
   expect(run(code)).toBe('14 records')
-  expect(run(example("strings-and-interpolation").replace('* copies', '* copies + 4'))).toContain(
+  expect(run(example('strings-and-interpolation').replace('* copies', '* copies + 4'))).toContain(
     '$22',
   )
-  expect(run(example("hello-blood").replace('Side A!', 'Side B!\\n9 to 5'))).toBe(
+  expect(run(example('hello-blood').replace('Hello, world!', 'Welcome to Side B!\\n9 to 5'))).toBe(
     'Welcome to Side B!\n9 to 5',
   )
   expect(
     run(
-      example("counting-with-ranges")
+      example('counting-with-ranges')
         .replace('1..=count', '0..count')
         .replace('$track', '${track+1}'),
     ),
   ).toBe('Track 1\nTrack 2\nTrack 3\nTrack 4')
 })
 test('errors point back to the edited program', () => {
-  expect(() => run(example("moving-a-string").replace('move copy', 'move title'))).toThrow(
+  expect(() => run(example('moving-a-string').replace('move copy', 'move title'))).toThrow(
     /mov|consum/i,
   )
-  expect(() => run(example("borrowing-a-queue").replace('mut songs', 'songs'))).toThrow('mut')
+  expect(() => run(example('borrowing-a-queue').replace('mut songs', 'songs'))).toThrow('mut')
   expect(() =>
-    run(example("one-state-at-a-time").replace('Stopped', 'Paused { track: u64 }\n Stopped')),
+    run(example('one-state-at-a-time').replace('Stopped', 'Paused { track: u64 }\n Stopped')),
   ).toThrow(/exhaust|Paused|arm/i)
-  expect(() => run(example("writing-your-first-test").replace('* 60', '* 61'), 'test')).toThrow(
+  expect(() => run(example('writing-your-first-test').replace('* 60', '* 61'), 'test')).toThrow(
     /assert/i,
   )
-  expect(() => run(example("test-the-promise").replace('full + 1', 'full'), 'test')).toThrow(
+  expect(() => run(example('test-the-promise').replace('full + 1', 'full'), 'test')).toThrow(
     /assert/i,
   )
   expect(() =>
@@ -70,21 +70,21 @@ test('errors point back to the edited program', () => {
 })
 test('follow-up exercises', () => {
   expect(
-    run(example("protect-a-rule-with-a-constructor").replace('min(n, 100)', 'clamp(n, 10, 90)')),
+    run(example('protect-a-rule-with-a-constructor').replace('min(n, 100)', 'clamp(n, 10, 90)')),
   ).toBe('90%')
-  expect(run(example("choose-who-sets-the-default").replace('oops', '18446744073709551616'))).toBe(
+  expect(run(example('choose-who-sets-the-default').replace('oops', '18446744073709551616'))).toBe(
     'Page 12, accepted false',
   )
-  expect(run(example("choose-who-sets-the-default").replace('oops', ' 0 '))).toBe(
+  expect(run(example('choose-who-sets-the-default').replace('oops', ' 0 '))).toBe(
     'Page 0, accepted true',
   )
-  expect(run(example("name-the-unit-you-count").replace('caf\\u{e9}', 'cafe\\u{301}'))).toBe(
+  expect(run(example('name-the-unit-you-count').replace('caf\\u{e9}', 'cafe\\u{301}'))).toBe(
     '6 bytes, 5 scalars',
   )
-  expect(run(example("looking-up-an-item").replace('= 2', '= 1'))).toBe('Playing Nightfall')
+  expect(run(example('looking-up-an-item').replace('= 2', '= 1'))).toBe('Playing Nightfall')
   expect(
     run(
-      example("an-in-memory-filesystem").replace(
+      example('an-in-memory-filesystem').replace(
         'std.sys.write_text',
         'std.sys.Stdio.write_out("${playlist()}\\n")?\n std.sys.write_text',
       ),

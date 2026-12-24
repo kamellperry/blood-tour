@@ -2,7 +2,6 @@ name: Blood in the browser
 on:
   workflow_dispatch:
   push:
-    branches: [browser-compiler, main]
 permissions:
   contents: read
 concurrency:
@@ -84,6 +83,12 @@ jobs:
           BLOOD_TOOLCHAIN: local
           BLOOD_TOOLCHAIN_AUTO: 0
         run: bun run wasm
+      - uses: actions/upload-artifact@v4
+        if: steps.lessons.outputs.rebuild == 'true'
+        with:
+          name: compiled-examples
+          path: src/programs.js
+          retention-days: 7
       - name: Run edited lessons, tests and invalid programs
         run: bun run build
       - name: Test the offline HTML in Chrome

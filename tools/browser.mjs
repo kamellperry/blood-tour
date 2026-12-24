@@ -24,9 +24,43 @@ try {
     return result
   }
 
-  assert.equal(await run(), 'hello from tour')
+  await page.getByRole('link', { name: /Write your first program/ }).click()
+  assert.equal(await run(), 'Hello, world!')
   const changed = lessons[0].code.replace('hello from tour', 'Blood says ${7u64 * 6}')
   assert.equal(await run(changed), 'Blood says 42')
+  await page.locator('aside .play-link').click()
+  const source = page.locator('textarea')
+  await page.locator('#download').waitFor()
+  assert.equal(await run(), 'Hello, world!')
+  const own = 'namespace tour\npub fn main() -> u8 { 9 * 7 }'
+  assert.equal(await run(own), '63')
+  await page.locator('select').selectOption('playground/tests')
+  await page.locator('[data-mode=test]').waitFor()
+  assert.match(await run(null, 'test'), /✓ double a number/)
+  await page.locator('select').selectOption('playground/blank')
+  await page.waitForFunction(() => document.querySelector('textarea').value === '')
+  await source.fill('namespace tour')
+  await page.locator('select').selectOption('playground')
+  await page.waitForFunction((s) => document.querySelector('textarea').value === s, own)
+  if (!url) await page.reload()
+  assert.equal(await source.inputValue(), own)
+  await page.getByRole('link', { name: 'Hello, world!', exact: true }).click()
+  await page.locator('.fork').click()
+  await page.locator('#download').waitFor()
+  assert.equal(await source.inputValue(), changed)
+  await source.fill(own)
+  await page.getByText('Return to lesson').click()
+  await page.locator('.fork').waitFor()
+  assert.equal(await source.inputValue(), changed)
+  await page.locator('aside .play-link').click()
+  await page.locator('#download').waitFor()
+  assert.equal(await source.inputValue(), own)
+  const wait = page.waitForEvent('download')
+  await page.locator('#download').click()
+  const file = await wait
+  assert.equal(file.suggestedFilename(), 'main.blood')
+  assert.equal(await Bun.file(await file.path()).text(), own)
+  console.log('Playground drafts, tests, lesson isolation and source export passed')
   await page.context().setOffline(true)
   assert.match(await run(changed.replace('-> str', '-> u64')), /type|u64|str/i)
   assert.match(await run(lessons[16].code.replace('move copy', 'move title')), /mov|consum/i)
@@ -34,6 +68,31 @@ try {
   assert.match(await run(lessons[10].code, 'test'), /✓/)
   assert.match(await run(lessons[10].code.replace('* 60', '* 61'), 'test'), /assert/i)
   assert.equal(await run(changed), 'Blood says 42')
+  const mobile = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  })
+  await mobile.goto((url || pathToFileURL('.build/site/offline.html').href) + '#hello-blood')
+  for (const route of ['lesson', 'playground']) {
+    if (route === 'playground') {
+      await mobile.tap('header .play-link')
+      await mobile.locator('#download').waitFor()
+    }
+    await mobile.tap('textarea')
+    const metrics = await mobile.locator('textarea').evaluate((el) => ({
+      font: parseFloat(getComputedStyle(el).fontSize),
+      height: el.clientHeight,
+      fits: document.documentElement.scrollWidth <= innerWidth,
+      aligned:
+        getComputedStyle(el).font === getComputedStyle(document.querySelector('.edit pre')).font,
+    }))
+    assert.ok(
+      metrics.font >= 16 && metrics.height >= 140 && metrics.fits && metrics.aligned,
+      JSON.stringify(metrics),
+    )
+    console.log('Mobile', route, metrics)
+  }
   if (!url) assert.deepEqual(requests, [])
   else assert.ok(requests.every(([method]) => method === 'GET'))
 } finally {

@@ -1,26 +1,18 @@
-import { lessons as examples } from './lessons.js'
-import { zed, refs, welcome, running } from './book.js'
+import { home, playground, chapters, pages, bySlug } from './guide.js'
 import { execute } from './runner.js'
+
 const $ = (s) => document.querySelector(s)
-const [starter, ...lessons] = examples
-const start = [welcome, zed, running]
-const pages = [...start, ...lessons, ...refs],
-  groups = ['Start here', 'A tour of Blood', 'Beyond the basics', 'Effective Blood', 'Reference'],
-  starts = [
-    0,
-    start.length,
-    start.length + 10,
-    start.length + 21,
-    start.length + lessons.length,
-    pages.length,
-  ]
+const searchable = [home, playground, ...pages]
 const esc = (s) =>
   String(s)
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
-const fmt = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>')
+const fmt = (s) =>
+  esc(s).replace(/`([^`]+)`|\[([^\]]+)\]\(((?:#|https:\/\/)[^)]+)\)/g, (_, code, label, href) =>
+    code ? '<code>' + code + '</code>' : '<a href="' + href + '">' + label + '</a>',
+  )
 
 function color(s) {
   let out = '',
@@ -47,7 +39,7 @@ function color(s) {
 const memory = new Map()
 function get(k) {
   try {
-    return localStorage.getItem('blood-tour:' + k) ?? memory.get(k)
+    return memory.get(k) ?? localStorage.getItem('blood-tour:' + k)
   } catch {
     return memory.get(k)
   }
@@ -56,60 +48,131 @@ function save(k, v) {
   memory.set(k, v)
   try {
     localStorage.setItem('blood-tour:' + k, v)
-  } catch {}
+    return true
+  } catch {
+    return false
+  }
 }
-pages.forEach((p, i) => {
-  p.slug =
-    i === 1
-      ? 'your-first-project'
-      : i === 2
-        ? 'how-the-tour-works'
-        : i
-          ? p.title
-              .toLowerCase()
-              .replace(/[^a-z0-9]+/g, '-')
-              .replace(/-$/, '')
-          : 'start'
-  p.group = starts.findIndex((n) => n > i) - 1
-  p.index = i
-  p.done = get(p.slug + ':done') === '1'
-})
 if (!/Mac|iPhone|iPad/.test(navigator.platform)) $('kbd').textContent = 'Ctrl K'
 let current
 const nav = $('nav')
+const done = (page) => get(page.slug + ':done') === '1'
 
 function sidebar() {
   const opened = [...nav.querySelectorAll('details')].map((d) => d.open)
-  nav.innerHTML = groups
-    .map(
-      (g, n) =>
+  nav.innerHTML = chapters
+    .map(({ title, pages }, i) => {
+      const active = pages.some((page) => page.slug === current.slug)
+      return (
         '<details ' +
-        ((opened[n] ?? n < 2) ? 'open' : '') +
+        (active || (opened[i] ?? i === 0) ? 'open' : '') +
         '><summary>' +
-        g +
+        title +
         '</summary>' +
         pages
-          .filter((p) => p.group === n)
           .map(
-            (p) =>
+            (page) =>
               '<a href="#' +
-              p.slug +
-              '" ' +
-              (p === current ? 'class="active" aria-current="page"' : '') +
+              page.slug +
+              '"' +
+              (page.slug === current.slug ? ' class="active" aria-current="page"' : '') +
               '>' +
-              p.title +
-              (p.done ? '<i aria-label="Completed">✓</i>' : '') +
+              page.title +
+              (done(page) ? '<i aria-label="Completed">✓</i>' : '') +
               '</a>',
           )
           .join('') +
-        '</details>',
-    )
+        '</details>'
+      )
+    })
     .join('')
-  const a = $('nav .active')
-  a.parentElement.open = true
-  let r = a.getBoundingClientRect()
-  if (r.bottom > innerHeight || r.top < 60) $('aside').scrollTop += r.top - innerHeight * 0.45
+  for (const link of document.querySelectorAll('.play-link')) {
+    if (current === playground) link.setAttribute('aria-current', 'page')
+    else link.removeAttribute('aria-current')
+  }
+  revealChapter()
 }
+function revealChapter() {
+  const a = $('nav .active')
+  if (!a) return
+  const r = a.getBoundingClientRect()
+  if (r.bottom > innerHeight || r.top < 70) $('aside').scrollTop += r.top - innerHeight * 0.45
+}
+
+function contents() {
+  return (
+    '<div class="opening"><h1>' +
+    home.title +
+    '</h1><p>' +
+    home.intro +
+    '</p>' +
+    '<p>Write a program for a record shop, then change it as you go. Every example runs in your browser.</p>' +
+    '<div class="entry-links"><a href="#hello-blood">Write your first program →</a><a href="#installation">Install Blood</a></div></div>' +
+    '<ol class="chapters">' +
+    chapters
+      .map(
+        ({ title, description, pages }, i) =>
+          '<li><a href="#' +
+          pages[0].slug +
+          '"><span>' +
+          String(i + 1).padStart(2, '0') +
+          '</span><div><h2>' +
+          title +
+          '</h2><p>' +
+          description +
+          '</p></div></a></li>',
+      )
+      .join('') +
+    '</ol>'
+  )
+}
+
+const drafts = [
+  { slug: 'playground', title: 'My program', code: playground.code },
+  { slug: 'playground/blank', title: 'Blank file', code: '' },
+  {
+    slug: 'playground/tests',
+    title: 'With a test',
+    code: 'namespace tour\n\npriv fn double(n: u64) -> u64 {\n    n * 2\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    std.sys.Stdio.write_out("${double(21)}\\n")?\n}\n\ntest "double a number" {\n    assert double(21) == 42\n}\n',
+  },
+]
+function openPlayground(slug) {
+  const choices = [...drafts]
+  for (const page of pages) {
+    const key = 'playground/' + page.slug
+    if (page.code && (key === slug || get(key) != null)) {
+      choices.push({ slug: key, title: page.title, code: get(page.slug) ?? page.code })
+    }
+  }
+  const draft = choices.find((d) => d.slug === slug) ?? choices[0]
+  $('main').innerHTML =
+    '<article class="playground"><h1>Playground</h1>' +
+    '<div class="drafts"><select aria-label="Playground file">' +
+    choices
+      .map(
+        (d) =>
+          '<option value="' +
+          d.slug +
+          '"' +
+          (d === draft ? ' selected' : '') +
+          '>' +
+          esc(d.title) +
+          '</option>',
+      )
+      .join('') +
+    '</select><span id="saved"></span></div>' +
+    lab(true) +
+    '<div class="links"><a href="#syntax-at-a-glance">Syntax reference</a><a href="#how-the-tour-works">Browser limits</a>' +
+    (bySlug.has(slug.split('/')[1])
+      ? '<a href="#' + slug.split('/')[1] + '">Return to lesson</a>'
+      : '') +
+    '</div></article>'
+  $('.drafts select').onchange = (e) => {
+    location.hash = e.target.value
+  }
+  editor(draft, true)
+}
+
 function snippet(lines) {
   return (
     '<div class="snippet"><pre class="' +
@@ -119,10 +182,26 @@ function snippet(lines) {
     '</pre><button class="copy">Copy</button></div>'
   )
 }
-function lab() {
-  return '<div class="lab"><div class="bar"><code>main.blood</code><button id="reset">Reset</button><button class="copy">Copy</button></div><div class="edit"><div class="nums" aria-hidden="true"></div><pre aria-hidden="true"></pre><textarea aria-label="Blood source code" spellcheck="false" wrap="off" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea><div class="sweep"></div></div><div class="controls"><button class="primary" title="Run program (Ctrl or ⌘ Enter)" data-mode="run">Run</button><button data-mode="test">Test</button><a href="#how-the-tour-works" id="engine"></a></div><div class="output" aria-live="polite"><label></label><pre></pre></div></div>'
+function lab(play) {
+  const extra = play ? '<button id="download">Download</button>' : ''
+  const fork = play
+    ? ''
+    : '<a class="fork" href="#playground/' + current.slug + '">Open in playground</a>'
+  return `<div class="lab">
+    <div class="bar"><code>main.blood</code><button id="reset">Reset</button><button class="copy">Copy</button>${extra}</div>
+    <div class="edit">
+      <div class="nums" aria-hidden="true"></div><pre aria-hidden="true"></pre>
+      <textarea aria-label="Blood source code" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+      <div class="sweep"></div>
+    </div>
+    <div class="controls">
+      <button class="primary" title="Run program (Ctrl or ⌘ Enter)" data-mode="run">Run</button>
+      <button data-mode="test">Test</button>${fork}<a href="#how-the-tour-works" id="engine"></a>
+    </div>
+    <div class="output" aria-live="polite"><label></label><pre></pre></div>
+  </div>`
 }
-function editor(p) {
+function editor(p, play) {
   const area = $('textarea'),
     pre = $('.edit pre'),
     nums = $('.nums'),
@@ -130,7 +209,19 @@ function editor(p) {
     label = out.querySelector('label'),
     result = out.querySelector('pre')
   let previous
-  area.value = get(p.slug) ?? p.code
+  const saved = get(p.slug) ?? (p.slug === 'starter-editor' ? get('start') : null)
+  const oldHello =
+    'namespace tour\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    std.sys.Stdio.write_out("Welcome to Side A!\\n")?\n}\n'
+  area.value = p.slug === 'hello-blood' && saved === oldHello ? p.code : (saved ?? p.code)
+  if (play) {
+    $('#download').onclick = () => {
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(new Blob([area.value], { type: 'text/plain;charset=utf-8' }))
+      link.download = 'main.blood'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+    }
+  }
   function align() {
     pre.style.transform = 'translate(' + -area.scrollLeft + 'px,' + -area.scrollTop + 'px)'
     nums.style.transform = 'translateY(' + -area.scrollTop + 'px)'
@@ -138,8 +229,10 @@ function editor(p) {
 
   function resize() {
     const h = pre.offsetHeight
-    $('.edit').style.height =
-      Math.min(Math.max(245, innerHeight * 0.53), Math.max(150, h + 9)) + 'px'
+    const height = play
+      ? Math.max(310, innerHeight * 0.51)
+      : Math.min(Math.max(288, innerHeight * 0.58), Math.max(150, h + 9))
+    $('.edit').style.height = height + 'px'
     align()
   }
   window.onresize = resize
@@ -149,10 +242,20 @@ function editor(p) {
     nums.textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n')
     resize()
     align()
-    save(p.slug, area.value)
+    const stored = save(p.slug, area.value)
+    if (play) $('#saved').textContent = stored ? 'Saved in this browser' : 'Kept in this tab only'
 
     $('[data-mode=test]').hidden = !/\btest\s+"/.test(area.value)
     $('#reset').disabled = area.value === p.code && previous == null
+    if (play) {
+      label.textContent = 'Output'
+      result.textContent = area.value.trim()
+        ? 'Run the program to see its output.'
+        : 'Start with a namespace and a main function.'
+      $('#engine').textContent = 'Blood VM'
+      out.classList.remove('bad')
+      return
+    }
     label.textContent = 'Expected'
     result.textContent = p.output
     out.classList.remove('bad')
@@ -182,6 +285,12 @@ function editor(p) {
     update()
   }
   area.onkeydown = (e) => {
+    if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey && !e.isComposing) {
+      const line = area.value.slice(0, area.selectionStart).split('\n').at(-1)
+      const indent = line.match(/^\s*/)[0] + (line.trimEnd().endsWith('{') ? '    ' : '')
+      if (indent && document.execCommand('insertText', false, '\n' + indent)) e.preventDefault()
+      return
+    }
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
       e.preventDefault()
       $('[data-mode=run]').click()
@@ -221,7 +330,7 @@ function editor(p) {
         let code = area.value,
           mode = b.dataset.mode
         $('#engine').textContent =
-          mode === 'test' || code !== p.code ? 'Blood VM' : 'WebAssembly'
+          play || mode === 'test' || code !== p.code ? 'Blood VM' : 'WebAssembly'
         panel.classList.add('busy')
         pre.innerHTML = color(code)
         buttons.forEach((x) => (x.disabled = true))
@@ -229,7 +338,7 @@ function editor(p) {
         result.textContent = 'Working…'
         out.classList.remove('bad')
         try {
-          const text = await execute(code, mode, (message) => {
+          const text = await execute(code, play && mode === 'run' ? 'play' : mode, (message) => {
             if (area.value === code && area.isConnected) result.textContent = message
           })
           if (area.value === code && area.isConnected) {
@@ -250,86 +359,100 @@ function editor(p) {
       }),
   )
 }
-const upstream = 'https://github.com/anomalyco/blood/tree/v0.0.22/'
-function render() {
-  window.onresize = null
-  if (dialog.open) dialog.close()
-  let p = (current = pages.find((x) => x.slug === location.hash.slice(1)) || pages[0]),
-    i = p.index
-
-  document.title = p.title + ' — A tour of Blood'
-  $('aside').classList.remove('show')
-  $('#menu').setAttribute('aria-expanded', 'false')
-  sidebar()
-  const title = '<h1>' + p.title + '</h1><p>' + fmt(p.intro) + '</p>'
+function lesson(p) {
+  const base = 'https://github.com/anomalyco/blood/blob/v0.0.22/'
   const guide =
-    upstream.replace('/tree/', '/blob/') +
+    base +
     (['std', 'overview'].includes(p.topic)
       ? 'skills/blood/SKILL.md'
       : 'docs/guide/' + p.topic + '.md')
-  const lesson = () =>
-    lab() +
+  return (
+    lab(false) +
     p.paragraphs.map((s) => '<p>' + fmt(s) + '</p>').join('') +
     '<section class="try"><h2>Exercise</h2><p>' +
     fmt(p.task) +
     '</p><details><summary>Show hint</summary><p>' +
     fmt(p.hint) +
-    '</p></details></section><div class="links"><a href="#syntax-at-a-glance">Syntax reference</a><a target="_blank" rel="noopener" href="' +
+    '</p></details></section>' +
+    '<div class="links"><a href="#syntax-at-a-glance">Syntax reference</a><a target="_blank" rel="noopener" href="' +
     guide +
     '">Blood documentation</a></div>'
-  const text = () =>
-    p.sections
-      .map(
-        ([h, ...items]) =>
-          '<section><h2>' +
-          h +
-          '</h2>' +
-          items.map((t) => (Array.isArray(t) ? snippet(t) : '<p>' + fmt(t) + '</p>')).join('') +
-          '</section>',
-      )
-      .join('')
-  let body = p.code ? lesson() : i === 0 ? lab() + text() : text()
-  if (p === running) {
-    const download = location.protocol === 'file:'
-      ? ''
-      : '<a href="./offline.html" download="A Tour of Blood.html">Download the offline tour</a>'
-    body += '<div class="links">' + download +
-      '<a href="https://github.com/anomalyco/blood#get-started">Install Blood</a></div>'
+  )
+}
+function guidePage(p) {
+  let html = p.sections
+    .map(
+      ([h, ...items]) =>
+        '<section><h2>' +
+        h +
+        '</h2>' +
+        items.map((t) => (Array.isArray(t) ? snippet(t) : '<p>' + fmt(t) + '</p>')).join('') +
+        '</section>',
+    )
+    .join('')
+  if (p.slug === 'how-the-tour-works' && location.protocol !== 'file:') {
+    html +=
+      '<div class="links"><a href="./offline.html" download="A Tour of Blood.html">Download the offline tour</a></div>'
   }
-  if (i === 1)
-    body +=
-      '<div class="links"><a href="https://github.com/anomalyco/blood#get-started">Install Blood</a><a href="https://github.com/shardmods/zed-blood">Zed extension</a></div>'
-  if (p.group === 4)
-    body +=
-      '<div class="links"><a href="' + upstream + 'docs/guide/">Official Blood guides</a></div>'
-  if (!i)
-    body +=
-      '<div class="links"><a href="#how-the-tour-works">How the browser runs code</a><a href="https://github.com/anomalyco/blood#get-started">Install Blood</a></div>'
-  const next = i === 0 ? pages[3] : pages[i + 1]
+  return html
+}
+function bookPage(p) {
+  const i = pages.indexOf(p)
+  const prev = pages[i - 1] ?? home
+  const next = pages[i + 1] ?? home
+  const skip =
+    p.slug === 'hello-blood'
+      ? '<p class="skip">Staying in the browser? Continue to <a href="#variables-and-numbers">Variables and types</a>.</p>'
+      : ''
   $('main').innerHTML =
-    '<article>' +
-    title +
-    body +
-    '<footer>' +
-    (i ? '<a href="#' + pages[i - 1].slug + '">← Previous</a>' : '') +
-    '<button id="complete"></button>' +
-    (next
-      ? '<a rel="next" href="#' + next.slug + '">' + (i ? next.title : 'Start the tour') + ' →</a>'
-      : '<a href="#start">Back to start</a>') +
-    '</footer></article>'
-  if (p.code || !i) editor(i ? p : starter)
-  let mark = $('#complete')
+    '<article><div class="folio"><a href="#start">' +
+    p.chapter +
+    '</a><span>' +
+    p.number +
+    '</span></div><h1>' +
+    p.title +
+    '</h1><p>' +
+    fmt(p.intro) +
+    '</p>' +
+    (p.code ? lesson(p) : guidePage(p)) +
+    skip +
+    '<footer><a rel="prev" href="#' +
+    prev.slug +
+    '">← Previous</a><button id="complete"></button>' +
+    '<a rel="next" href="#' +
+    next.slug +
+    '">' +
+    next.title +
+    ' →</a></footer></article>'
+  if (p.code) editor(p, false)
+  const mark = $('#complete')
   function marked() {
-    mark.textContent = p.done ? '✓ Completed' : 'Mark complete'
-    mark.setAttribute('aria-pressed', String(p.done))
+    mark.textContent = done(p) ? '✓ Completed' : 'Mark complete'
+    mark.setAttribute('aria-pressed', String(done(p)))
   }
   mark.onclick = () => {
-    p.done = !p.done
-    save(p.slug + ':done', p.done ? '1' : '0')
+    save(p.slug + ':done', done(p) ? '0' : '1')
     marked()
     sidebar()
   }
   marked()
+}
+function closeMenu() {
+  $('aside').classList.remove('show')
+  $('#menu').setAttribute('aria-expanded', 'false')
+}
+function render() {
+  window.onresize = null
+  if (dialog.open) dialog.close()
+  closeMenu()
+  const slug = location.hash.slice(1)
+  current = slug.startsWith('playground/') ? playground : (bySlug.get(slug) ?? home)
+  document.title = current === home ? home.title : current.title + ' · ' + home.title
+  sidebar()
+  if (current === playground) openPlayground(slug)
+  else if (current === home) $('main').innerHTML = '<article>' + contents() + '</article>'
+  else bookPage(current)
+
   document.querySelectorAll('.copy').forEach(
     (btn) =>
       (btn.onclick = async () => {
@@ -350,8 +473,10 @@ const dialog = $('dialog'),
   results = $('#results')
 function filter() {
   let q = input.value.toLowerCase().trim(),
-    hits = pages
-      .filter((p) => (groups[p.group] + ' ' + JSON.stringify(p)).toLowerCase().includes(q))
+    hits = searchable
+      .filter((p) =>
+        ((p.chapter || 'A tour of Blood') + ' ' + JSON.stringify(p)).toLowerCase().includes(q),
+      )
       .sort(
         (a, b) =>
           Number(b.title.toLowerCase().includes(q)) - Number(a.title.toLowerCase().includes(q)),
@@ -367,7 +492,7 @@ function filter() {
           '">' +
           p.title +
           '<small>' +
-          groups[p.group] +
+          (p.chapter || 'A tour of Blood') +
           '</small></a>',
       )
       .join('') || '<p>No matches. Try a shorter phrase.</p>'
@@ -400,14 +525,17 @@ input.onkeydown = (e) => {
     }
   }
 }
-$('#menu').onclick = () =>
-  $('#menu').setAttribute('aria-expanded', $('aside').classList.toggle('show'))
-nav.onclick = (e) => {
-  if (e.target.closest('a')) {
-    $('aside').classList.remove('show')
-    $('#menu').setAttribute('aria-expanded', 'false')
-  }
+
+$('#menu').onclick = () => {
+  $('#menu').setAttribute('aria-expanded', String($('aside').classList.toggle('show')))
+  revealChapter()
 }
+$('aside').onclick = (event) => {
+  if (event.target.closest('a')) closeMenu()
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('aside, #menu')) closeMenu()
+})
 document.onkeydown = (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()

@@ -25,7 +25,7 @@ self.onmessage = async ({ data: { code, mode, base } }) => {
     }
     compiler ??= await loadCompiler(base)
     self.postMessage({ progress: mode === 'test' ? 'Running tests…' : 'Compiling your edit…' })
-    const output = evaluate(compiler, mode, code, library)
+    const output = evaluate(compiler, mode === 'play' ? 'run' : mode, code, library)
     self.postMessage({ output })
   } catch (error) {
     self.postMessage({ error: error.message || 'Could not run this program.' })

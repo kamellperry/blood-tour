@@ -1,33 +1,215 @@
-export const zed = {
-  title: 'Working in Zed',
-  intro:
-    'To use the full compiler, install Blood and create a practice folder. You can use Zed or another editor. Keep it separate from anything you plan to build yourself.',
-  sections: [
-    [
-      'Make a package',
-      'In a terminal, go to a directory where you keep projects. Choose a location without an existing `tour` folder. Run these commands one at a time.',
-      ['blood new tour', 'cd tour', 'zed .'],
-      'Open the folder, including `package.blood`. Zed uses that context to find the package. Trust only folders you recognize.',
+export const setup = {
+  install: {
+    slug: 'installation',
+    title: 'Installation',
+    intro:
+      'You can work through every example [in your browser](#hello-blood). Install Blood when you want to keep a project on disk, use the full standard library, or build a native executable.',
+    sections: [
+      [
+        'Choose a toolchain',
+        'This book uses Blood 0.0.22. Blood is in pre-alpha, so a newer release can change syntax. If you already have Blood, check your version before installing another copy.',
+        ['blood --version'],
+        'On Apple Silicon, use macOS 15 or later with the Xcode Command Line Tools. On Linux, you need Clang 16 or later and glibc 2.27 or later. Check the [supported processors and release archives](https://github.com/anomalyco/blood/releases/tag/v0.0.22) for your machine.',
+        'On Windows 10 or 11, follow the [Windows instructions](https://github.com/anomalyco/blood/blob/v0.0.22/docs/windows-bootstrap.md). Native Windows support is experimental.',
+      ],
+      [
+        'Install on macOS or Linux',
+        'Download the installer into an empty folder. Read the script before running it.',
+        [
+          'curl -fL https://raw.githubusercontent.com/anomalyco/blood/v0.0.22/tools/install/install.sh -o install.sh',
+          'less install.sh',
+        ],
+        'Press `q` to leave the viewer. The installer puts the compiler and its standard library under `~/.blood`. Add the executable directory to the current shell’s search path.',
+        [
+          'sh install.sh --version 0.0.22',
+          'export PATH="$HOME/.blood/bin:$PATH"',
+          'blood --version',
+        ],
+        'Look for `blood 0.0.22`. If a new terminal can’t find the command, add the `export` line to your shell’s startup file, such as `~/.zshrc` for Zsh.',
+      ],
+      [
+        'Create a package',
+        'In a directory where you keep projects, choose a location with no existing `tour` folder.',
+        ['blood new tour', 'cd tour', 'blood test', 'blood run'],
+        'One test should pass. The program prints `hello from tour`. Open `package.blood` to find the entry point, `tour.main`. Then open `main.blood` and find the function named `main` under `namespace tour`.',
+        'Change the string returned by `greet` and save. Run `blood test` again. The old expectation now fails. Decide what the greeting should be, make the function and the test agree, and run `blood check` to check the rest of the package.',
+      ],
     ],
-    [
-      'Read the starter',
-      'Open `main.blood`. The first line, `namespace tour`, tells Blood where the names in this file live. Follow the call from `main` to `greet`. The text inside the quotes is the value the function gives back.',
-      'The file `package.blood` names the package and its entry point, `tour.main`. The hidden `.blood` directory stores compiler data. Edit the source, leave that directory alone.',
+  },
+  editors: {
+    slug: 'editors',
+    title: 'Editor setup',
+    intro:
+      'Open the entire `tour` folder you created during [installation](#installation). The editor needs to see `package.blood` alongside `main.blood`. Any editor that saves plain text will do.',
+    sections: [
+      [
+        'Start with a working terminal',
+        'Run these commands in the project folder, inside the editor if it has a terminal. If they work in a separate shell only, restart your editor after updating `PATH`.',
+        ['blood --version', 'blood check'],
+        'The [upstream editor files](https://github.com/anomalyco/blood/tree/v0.0.22/editors) provide syntax highlighting. To follow the steps below, extract the [source archive](https://github.com/anomalyco/blood/archive/refs/tags/v0.0.22.zip) somewhere outside your project. The paths below start at the root of that archive.',
+      ],
+      [
+        'VS Code and Cursor',
+        'The [TextMate extension](https://github.com/anomalyco/blood/tree/v0.0.22/editors/textmate) handles highlighting, brackets, and comments. To build a VSIX with Bun, run these commands in the extracted source tree.',
+        ['cd editors/textmate', 'bun x @vscode/vsce package'],
+        'In the editor’s Extensions menu, choose Install from VSIX and select the generated file. Reopen `main.blood` and check that the language mode says Blood.',
+      ],
+      [
+        'Zed',
+        'Open the command palette, run `zed: install dev extension`, and select `editors/zed`, the directory containing `extension.toml`. Open a `.blood` file and check the language selector.',
+        'The bundled extension provides syntax highlighting. The separate [shardmods extension](https://github.com/shardmods/zed-blood) adds language server support. Review its setup instructions before choosing it instead.',
+      ],
+      [
+        'Neovim',
+        'Add this filetype rule to `init.lua`. Reopen `main.blood` and use `:set filetype?` to confirm that Neovim reports `blood`.',
+        ['vim.filetype.add({ extension = { blood = "blood" } })'],
+        'Use the [Neovim setup guide](https://github.com/anomalyco/blood/tree/v0.0.22/editors/nvim) to register the Tree-sitter parser.',
+      ],
+      [
+        'Language servers',
+        'If your editor accepts a custom language server, set the command to `blood`, the argument to `lsp`, and the root marker to `package.blood`. The editor starts the process. Test it by navigating from the call to `greet()` to its definition. Highlighting alone won’t make that jump work.',
+      ],
     ],
-    [
-      'Make your first change',
-      'Click the triangle by `main` or run the first command below. Expect `hello from tour`. Change one word inside the greeting, save, and run both commands.',
-      ['blood run', 'blood test'],
-      'The test still expects the old message. Read the failure, decide what the program should promise, and update the assertion to match that decision. Run the test again.',
+  },
+  agents: {
+    slug: 'agents',
+    title: 'Coding agents',
+    intro:
+      'Blood ships a guide for coding agents and a set of commands for asking the compiler about your project. Give your agent both so it can check a function signature before suggesting a call.',
+    sections: [
+      [
+        'Give the agent the right version',
+        'Open the package root in your coding tool. A project created by `blood new` includes `AGENTS.md`. If your tool doesn’t read it automatically, point it there. Link the [Blood skill for 0.0.22](https://github.com/anomalyco/blood/blob/v0.0.22/skills/blood/SKILL.md) or use the copy in `share/skill/SKILL.md` inside the toolchain.',
+        'Try a read-only request first. In the project from [installation](#installation), the result should mention `tour.greet` and the test named `greets`.',
+        [
+          'Read AGENTS.md and the Blood skill for my installed version.',
+          'Run blood --version and blood show --sig tour.greet.',
+          'Explain who calls greet and what its test checks.',
+          'Leave my files unchanged.',
+        ],
+      ],
+      [
+        'Ask the compiler a narrow question',
+        'If the agent proposes a library call you don’t recognize, ask it to quote the signature from the installed toolchain. The first command lists definitions in your file. The second shows one library function. The third explains ownership rules.',
+        [
+          'blood map --outline main.blood',
+          'blood show --sig std.text.join',
+          'blood guide ownership',
+        ],
+      ],
+      [
+        'Keep the exercise yours',
+        'For a hint, paste the diagnostic and ask the agent to explain the first error without writing a solution. For a code change, ask it to run the relevant tests and show the diff. A passing test can miss code it never calls, so finish with a package check.',
+        ['blood test', 'blood check', 'blood lint'],
+      ],
     ],
-    [
-      'Try the editor',
-      'Command-click the call to `greet` to jump to its definition. Inside a function, type `std.text.jo` and look for the signature of `join`. Undo that experiment. A red underline is useful feedback, but check the saved package before moving on.',
-      ['blood check', 'blood lint', 'blood build'],
-      'A clean check covers definitions that your tests might never call. Build produces a native executable.',
-    ],
-  ],
+  },
 }
+
+export const concepts = {
+  ownership: {
+    slug: 'ownership',
+    title: 'Who owns the queue?',
+    intro:
+      'Imagine a music player with one queue. The screen needs its length. A button adds a song. At closing time, the archive takes the entire queue. Should each operation get the same access?',
+    sections: [
+      [
+        'Reading a value',
+        'A value has an owner responsible for it. The owner can lend access to a function for the duration of a call. A plain parameter is a read borrow. The caller keeps the queue, and the function can inspect its contents.',
+        ['priv fn count(queue: Vec<str>) -> u64 { queue.len() }', 'let n = count(songs)'],
+      ],
+      [
+        'Changing a value',
+        'Appending a song needs exclusive access. The function declares `mut` and the caller agrees by writing it too. Other code can’t keep using a borrowed view into the queue while the queue changes. Growing a vector could move its contents.',
+        ['priv fn add(mut queue: Vec<str>) { queue.push("Orbit") }', 'add(mut songs)'],
+        'When `add` returns, the caller can read the updated queue.',
+      ],
+      [
+        'Giving a value away',
+        'If the archive should own the queue, use `move`. Imagine that `archive` takes a `move queue: Vec<str>` parameter. The second line below is a deliberate error.',
+        ['archive(move songs)', 'let n = count(songs)'],
+        'Once the queue moves, the old name can no longer supply it. Count first, lend it to the archive instead, or make a separate copy if you actually need two queues. The compiler checks this at the call site.',
+      ],
+      [
+        'What about numbers?',
+        'A `u64` is a `Copy` value. Passing its value on can leave a copy behind. A vector owns storage, so a second independent vector takes an explicit clone.',
+      ],
+    ],
+  },
+  effects: {
+    slug: 'effects',
+    title: 'Reading a signature',
+    intro:
+      'A function can need a filesystem and still promise to return a string, even if the file is missing. Blood gives those two decisions separate names.',
+    sections: [
+      [
+        'What must the caller supply?',
+        [
+          'priv fn playlist() -> str needs { std.sys.Fs } {',
+          '    std.sys.Fs.read_text("list.txt") ?? "empty"',
+          '}',
+        ],
+        '`needs` lists services this function expects its caller to provide. The caller could supply a filesystem backed by memory. The function asks for an operation, so it doesn’t have to choose the device.',
+      ],
+      [
+        'What can escape?',
+        'Reading can fail. Here `??` gives every read failure the same answer, `"empty"`. The signature has no `fails` clause because no read error escapes.',
+        'That choice loses information. If a missing playlist should be empty but an unreadable playlist should produce a warning, the caller needs to know what went wrong.',
+      ],
+      [
+        'Why the first example has both',
+        'Look again at [Hello, world!](#hello-blood). The function asks its caller to supply `Stdio`. The `?` on `write_out` passes a possible `IoError` back to that caller. One clause describes what comes in. The other describes what can go wrong on the way out.',
+      ],
+    ],
+  },
+  tasks: {
+    slug: 'task-scope',
+    title: 'Task lifetimes',
+    intro:
+      'Suppose you ask two servers for a track listing. You might need both halves of a catalog, or you might be happy with the first copy to arrive. The choice changes how you wait.',
+    sections: [
+      [
+        'When you need both answers',
+        '`all` waits for the group. The pair in [Waiting for tasks](#two-tasks-one-result) preserves which result belongs to which expression. This works well when you need both results to continue.',
+      ],
+      [
+        'When one answer is enough',
+        '`race` takes the first result and asks the remaining work to stop. Cancellation is cooperative. The enclosing scope still waits for its tasks to finish before it returns. A slow task that ignores cancellation can delay that return.',
+      ],
+      [
+        'What to check locally',
+        'The browser’s task service runs sequentially. Use a local project to experiment with timing and cancellation. The concurrency guide includes the task services and the rules for leaving a scope.',
+        ['blood guide concurrency'],
+      ],
+    ],
+  },
+  practice: {
+    slug: 'practice',
+    title: 'Build a listening queue',
+    intro:
+      'Start with a [blank file in the playground](#playground/blank). Build a queue that can answer one question for a listener. What can I play before my train arrives?',
+    sections: [
+      [
+        'Represent a song',
+        'Give a song a title and a duration in seconds. Make a list with three durations of 90, 120, and 45 seconds. Keep the songs in that order.',
+      ],
+      [
+        'Choose a rule',
+        'Play whole songs in order. Stop at the first song that would exceed the time left. With 210 seconds you can hear two songs. With 209 you can hear only the first, even though the last song would fit.',
+      ],
+      [
+        'Test the boundaries',
+        'Write a function that borrows the queue and returns a count. Check an empty queue, zero time, an exact fit, and enough time for every track. Use the same queue in two assertions. If that fails to compile, revisit [borrowing](#borrowing-a-queue).',
+      ],
+      [
+        'Add a display',
+        'Print the chosen titles and the unused time. Keep the output call outside the calculation so your tests never have to inspect a printed message.',
+        'For a second version, have a caller provide the queue through a service. Use [an in-memory filesystem](#an-in-memory-filesystem) in the test.',
+      ],
+    ],
+  },
+}
+
 export const refs = [
   {
     title: 'Syntax at a glance',
@@ -97,6 +279,7 @@ export const refs = [
         'Use a `struct` when fields coexist. Use an `enum` when only one alternative can hold. Use `Option<T>` for a value that may be absent and `fails` when a caller needs to handle an error. `match` requires all cases.',
       ],
     ],
+    slug: 'syntax-at-a-glance',
   },
   {
     title: 'Tools and diagnostics',
@@ -139,95 +322,29 @@ export const refs = [
         ['blood guide packages', 'blood pkg --help', 'blood toolchain list'],
       ],
     ],
+    slug: 'tools-and-diagnostics',
   },
   {
-    title: 'Practice in Zed',
+    slug: 'how-the-tour-works',
+    title: 'Running in the browser',
     intro:
-      'Close the examples. Start with a blank function and try one of these without looking up a solution.',
+      'Run starts `main`. Test runs the named test blocks in your file. Use Ctrl+Enter or Command+Enter in the editor to run the program again.',
     sections: [
       [
-        'After lesson 4 · A concert ticket',
-        'Print an artist, a start time and the number of seats left. Store capacity and tickets sold separately. Return the finished text from a function. Change the number sold and check that the message updates.',
+        'What runs on your device',
+        'The original examples are precompiled WebAssembly. For edits and tests, the browser loads the Blood 0.0.22 checker and virtual machine. The first download is about 12 MB. Your source stays in the browser.',
+        'The browser runs one file with a small library for the lessons. It captures standard output, stores files in memory, and runs tasks sequentially. Programs have a step limit. Use a [local project](#installation) for the full library, multiple files, native services, and parallel execution.',
       ],
       [
-        'After lesson 10 · A listening log',
-        'Given a sequence of track lengths, return the total duration and the count of tracks longer than three minutes. Test empty input, exactly three minutes and one second over.',
+        'Keep your work',
+        'The browser remembers each lesson and your [playground](#playground) separately when site storage is available. Clearing site data clears those drafts. Download `main.blood` to keep a file outside the browser.',
+        'The offline edition includes the compiler. It starts with the original examples, so save any edits separately.',
       ],
       [
-        'After lesson 18 · A small library',
-        'Design a catalog that can lend a record once and accept a return. Make it impossible to mistake an unavailable record for an unknown one. Use an in-memory service in a test.',
-      ],
-      [
-        'After the tour · Your own project',
-        'Try a falling sand simulator. Start by printing the width and height of a grid, then decide how to represent a grain of sand. Write down what should stay true after one update before deciding how to implement it.',
-      ],
-      [
-        'Go deeper',
-        'For a next step, open the source guides below. The offline cards match your installed compiler. The website and main repository can move ahead of it.',
-        [
-          'blood guide ownership',
-          'blood guide concurrency',
-          'blood guide perf',
-          'blood guide ui',
-          'blood guide ffi',
-        ],
+        'Read an error',
+        'In `main.blood:4:9`, the first number is the line and the second is the column. If the compiler reports a missing delimiter, check where the surrounding parentheses or braces begin. For a moved value, trace back to the call that took ownership.',
+        'Some errors give a function name and an expression number. The number identifies an expression inside the compiler. Search for the function in your file before looking for the problem.',
       ],
     ],
   },
 ]
-
-export const welcome = {
-  title: 'Getting started',
-  intro:
-    'Press Run to see your first Blood program in action. Change the greeting between the quotes and run it again.',
-  sections: [
-    [
-      'Where the text comes from',
-      'The program starts in `main`. It calls `greet()`, which returns the text between the quotes. The final `\\n` moves the cursor to a new line. Try inserting another one before the word `tour`.',
-    ],
-    [
-      'What to learn first',
-      'The first four lessons take you inside a record shop. You’ll use variables, strings and functions to print a receipt. Each lesson ends with an exercise and a hint.',
-    ],
-    [
-      'Running in your browser',
-      'The original programs run as WebAssembly. When you run an edit, your browser loads the Blood compiler and runs the checked program in Blood’s virtual machine. Your code stays in this tab and its local storage.',
-    ],
-  ],
-}
-
-export const running = {
-  title: 'Running examples',
-  intro:
-    'Each example is a complete main.blood file. Predict what it will print, then press Run or use Ctrl Enter or ⌘ Enter.',
-  sections: [
-    [
-      'Original examples',
-      'The Blood 0.0.22 compiler built each example for WebAssembly. Run starts a fresh copy in your browser. Expected shows the original result so you can compare it with Output.',
-    ],
-    [
-      'Your edits and tests',
-      'Change the code and press Run. Blood checks your edits in a browser worker. The first edit you run loads the compiler. The offline edition includes it in the HTML file. Test runs the test blocks instead of main. Try changing an assertion to see where it fails. Reset brings back the original, and Undo reset restores your edit.',
-    ],
-    [
-      'What runs here',
-      'The browser uses the checker and virtual machine in Blood 0.0.22. The tour supplies a small library for the examples, runs tasks sequentially, captures output in memory and limits execution steps. Use the desktop toolchain for the full standard library, native services and multi-file packages.',
-    ],
-    [
-      'Run the full compiler',
-      'Install Blood, then create a practice package once in a folder that has no existing tour directory.',
-      ['blood new tour', 'cd tour'],
-      'Copy a lesson into main.blood, replacing the starter code. Save the file and run these commands in the package directory.',
-      ['blood check', 'blood run', 'blood test'],
-    ],
-    [
-      'When something goes wrong',
-      'Read the first error, then look at the line above it. A missing brace can make later lines look wrong. Search the tour with Ctrl K or ⌘ K. To look up a name in the compiler, try these commands.',
-      ['blood guide traps', 'blood show --docs std.text.join', "blood map --sig 'std.text.*'"],
-    ],
-    [
-      'Where your work goes',
-      'Your code runs in this tab. The tour saves edits and progress in this browser when storage is available. Copy important work to a file before clearing site data.',
-    ],
-  ],
-}
