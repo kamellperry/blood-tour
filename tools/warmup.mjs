@@ -4,6 +4,7 @@ export async function checkWarmup(browser) {
   const requests = []
   const server = Bun.serve({
     hostname: '127.0.0.1',
+    idleTimeout: 0,
     port: 0,
     fetch(req) {
       const path = new URL(req.url).pathname
@@ -77,6 +78,23 @@ export async function checkWarmup(browser) {
     await run('namespace tour\npub fn main() -> u8 { 8 * 7 }', '56')
     assert.equal(requests.length, 3)
     assert.equal(requests[2], null)
+
+    requests.length = 0
+    const stalled = await browser.newPage()
+    try {
+      await stalled.goto(server.url + '#playground')
+      await stalled.fill('textarea', 'namespace tour\npub fn main() -> u8 { 6 * 9 }')
+      await stalled.click('[data-mode=run]')
+      await stalled.waitForFunction(
+        () => document.querySelector('.output pre').innerText === '54',
+        null,
+        { timeout: 25000 },
+      )
+      assert.deepEqual(requests, [null, 'bytes=2097152-'])
+      console.log('Stalled compiler download resumed without a reload', requests)
+    } finally {
+      await stalled.close()
+    }
   } finally {
     await page.close()
     server.stop(true)
