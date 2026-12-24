@@ -1,6 +1,6 @@
 # The Blood Book
 
-[Read the book](https://kamellperry.github.io/blood-tour/) · [Write a program](https://kamellperry.github.io/blood-tour/#playground) · [Look up a vector function](https://kamellperry.github.io/blood-tour/#vec-methods)
+[Read the book](https://kamellperry.github.io/blood-tour/) · [Write a program](https://kamellperry.github.io/blood-tour/#playground) · [Standard library](https://kamellperry.github.io/blood-tour/std/) · [Look up a vector function](https://kamellperry.github.io/blood-tour/#vec-methods)
 
 A community book for people learning [Blood](https://github.com/anomalyco/blood) 0.0.22. If you’ve used variables, functions and loops, you have enough background to start.
 
@@ -45,6 +45,26 @@ bun tools/vec.mjs
 The project check creates disposable packages under `.build` and verifies the starter, deliberate failures, repairs, multi-file changes, terminal commands and expected outputs. The vector check compares the public signatures to `blood map`, runs the standalone tests and type-checks helpers that require a real descriptor. Use `bun tools/vec.mjs --refresh` only when updating that signature snapshot.
 
 If you change an editable program, rebuild `src/programs.js` with `bun run wasm` using Blood, Clang and wasm-ld, or use the `compiled-examples` artifact produced by the workflow when sources change. The browser tests check both the precompiled and edited versions.
+
+### Look up a type or function
+
+Choose **Standard Library** beside Playground or open `.build/site/std/offline.html` directly. Search by name, such as `Vec.push`, or by task, such as “read a file”. Press `/` to start a search and Enter to open the first result. A page with **Run test** uses the browser compiler. For a native example, download `example.blood` into a package named `tour` and run the command on its page.
+
+The reference has its own index under `src/std`. The book and reference share the compiler download. Each offline file embeds the compiler and can run on its own. Keep the two downloads in the same folder with their original names to use the links between them.
+
+### Verify the reference
+
+Run these commands from the repository root after building the book with the matching Blood release.
+
+```sh
+bun tools/std/catalog.mjs
+bun tools/std/verify.mjs --isolated
+bun tools/std/browser.mjs --all
+```
+
+The catalog check compares the saved public names, signatures, comments and members with `blood map` and `blood show`. To update it, set `BLOOD_SOURCE` to the matching Blood source checkout and run `bun tools/std/catalog.mjs --refresh`. The source tree supplies the line numbers for the source links.
+
+The example check runs the native tests, type-checks helpers that need open file descriptors and compares browser support with `src/std/browser.json`. Use `--isolated` to check each download in a package by itself. After changing examples, use `--refresh` to record which ones passed in the browser compiler. Rebuild the site before checking it in Chrome. The browser check covers navigation, search, downloads, editing and offline use. With `--all`, it also runs every enabled test on the built page. Set `STD_SITE=https://kamellperry.github.io/blood-tour/` to check the published pages as well as the local offline files.
 
 ### Publishing
 

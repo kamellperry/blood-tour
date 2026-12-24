@@ -240,24 +240,30 @@ kbd {
   font: 12px var(--text);
   color: var(--faint);
 }
-.play-link {
+.play-link,
+.library-link {
   color: var(--red);
   font-weight: 600;
 }
-aside .play-link {
+@media (min-width: 901px) {
+  aside a.library-link {
+    margin-bottom: 22px;
+  }
+}
+aside :is(.play-link, .library-link) {
   display: flex;
   align-items: center;
   gap: 9px;
   min-height: 36px;
-  margin: 0 -10px 22px;
+  margin: 0 -10px;
   padding: 0 10px;
   font-size: 14px;
   border-radius: 6px;
 }
-aside .play-link:is(:hover, [aria-current]) {
+aside :is(.play-link, .library-link):is(:hover, [aria-current]) {
   background: var(--tint);
 }
-aside .play-link:is(:hover, [aria-current]) svg {
+aside :is(.play-link, .library-link):is(:hover, [aria-current]) svg {
   fill: currentColor;
 }
 aside details {
@@ -1444,7 +1450,7 @@ figcaption {
   #search {
     display: none;
   }
-  aside .play-link {
+  aside :is(.play-link, .library-link) {
     margin: 0;
     padding: 0;
     font-size: clamp(19px, 5vw, 22px);
@@ -1453,14 +1459,14 @@ figcaption {
     gap: 14px;
     letter-spacing: -0.02em;
   }
-  aside .play-link svg {
+  aside :is(.play-link, .library-link) svg {
     width: 24px;
     height: 24px;
   }
-  aside .play-link:is(:hover, [aria-current]) {
+  aside :is(.play-link, .library-link):is(:hover, [aria-current]) {
     background: transparent;
   }
-  aside .play-link::after {
+  aside :is(.play-link, .library-link)::after {
     content: '';
     margin-left: auto;
     width: 18px;

@@ -1,0 +1,43 @@
+namespace std
+
+// The reference uses the book's browser library. These helpers use its existing types.
+pub fn std.bytes.of_str(s: str) -> Vec<u8> {
+    let bytes: Vec<u8> = []
+    bytes.push_str(s)
+    bytes
+}
+pub fn std.bytes.is_ascii(bytes: [u8]) -> bool {
+    for byte in bytes { if byte > 127 { return false } }
+    true
+}
+pub fn std.bytes.is_valid_utf8(bytes: [u8]) -> bool {
+    (try std.bytes.to_str(bytes)) is .Ok(_)
+}
+pub fn std.text.char_count(s: str) -> u64 {
+    let count: u64 = 0
+    for i in 0..s.len {
+        if s.is_char_boundary(i) { count += 1 }
+    }
+    count
+}
+pub fn std.slice.is_empty<T: ?Discard>(xs: [T]) -> bool { xs.len == 0 }
+pub fn std.slice.to_vec<T: std.Clone>(xs: [T]) -> Vec<T> {
+    let copy: Vec<T> = []
+    for item in xs { copy.push(item.clone()) }
+    copy
+}
+pub fn std.Option.is_none<T: ?Discard>(o: Option<T>) -> bool { o is .None }
+pub fn std.Option.unwrap_or<T>(move o: Option<T>, move fallback: T) -> T {
+    match o { .Some(v) => v, .None => fallback }
+}
+pub fn std.Option.ok_or<T, E>(move o: Option<T>, move error: E) -> Result<T, E> {
+    match o { .Some(v) => .Ok(move v), .None => .Err(move error) }
+}
+pub fn std.Result.is_ok<T: ?Discard, E: ?Discard>(r: Result<T, E>) -> bool { r is .Ok(_) }
+pub fn std.Result.is_err<T: ?Discard, E: ?Discard>(r: Result<T, E>) -> bool { r is .Err(_) }
+pub fn std.Result.unwrap_or<T, E>(move r: Result<T, E>, move fallback: T) -> T {
+    match r { .Ok(v) => v, .Err(_) => fallback }
+}
+pub fn std.Result.ok<T: ?Discard, E>(move r: Result<T, E>) -> Option<T> {
+    match r { .Ok(v) => .Some(move v), .Err(_) => .None }
+}

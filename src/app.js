@@ -39,6 +39,10 @@ function save(k, v) {
 if (!/Mac|iPhone|iPad/.test(navigator.platform)) $('kbd').textContent = 'Ctrl K'
 let current
 const nav = $('nav')
+// The two downloads live side by side. The built site keeps the reference under std/.
+if (location.protocol === 'file:' && location.pathname.endsWith('/The%20Blood%20Book.html')) {
+  $('.library-link').href = './Blood%20Standard%20Library.html'
+}
 const mobile = matchMedia('(max-width: 900px)')
 const menu = $('#menu')
 const navigation = $('#navigation')
@@ -459,7 +463,7 @@ function block(item) {
   if (item.offline)
     return location.protocol === 'file:'
       ? ''
-      : '<p><a href="./offline.html" download="The Blood Book.html">Download The Blood Book for offline use</a></p>'
+      : '<p><a href="./offline.html" download="The Blood Book.html">Download The Blood Book for offline use</a> · <a href="./std/offline.html" download="Blood Standard Library.html">Download the standard library reference</a>. Keep the two files in the same folder.</p>'
   return snippet(item)
 }
 
