@@ -1,0 +1,9 @@
+
+pub fn tour_browser_entry() -> str {
+    provide { std.sys.Capture } {
+        try {
+            main()?
+            std.sys.Transcript.output()
+        } catch { _ => "Output failed." }
+    }
+}

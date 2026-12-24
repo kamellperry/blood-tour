@@ -1,0 +1,3 @@
+#!/bin/sh
+# Keep native-only branches as imports. The worker traps if a run reaches one.
+exec /usr/bin/wasm-ld-18 --allow-undefined "$@"

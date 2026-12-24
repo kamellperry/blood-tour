@@ -1,6 +1,7 @@
 export function runWasm(encoded, source = '') {
-  const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0))
-  const module = new WebAssembly.Module(bytes)
+  const module = typeof encoded === 'string'
+    ? new WebAssembly.Module(Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)))
+    : encoded
   const output = []
   let total = 0
   const exit = Symbol()
@@ -42,7 +43,12 @@ export function runWasm(encoded, source = '') {
       throw exit
     },
   }
-  const instance = new WebAssembly.Instance(module, { wasi_snapshot_preview1: wasi })
+  const env = Object.create(null)
+  for (const entry of WebAssembly.Module.imports(module)) {
+    if (entry.module !== "env" || entry.kind !== "function") continue
+    env[entry.name] = () => { throw Error("Unavailable in the browser: " + entry.name) }
+  }
+  const instance = new WebAssembly.Instance(module, { wasi_snapshot_preview1: wasi, env })
   try {
     instance.exports._start()
   } catch (e) {

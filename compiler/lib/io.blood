@@ -1,0 +1,14 @@
+namespace std.sys;
+
+pub struct IoError {}
+pub service Stdio {
+    fn write_out(text: str) fails { IoError }
+}
+pub service Transcript {
+    fn output() -> str
+}
+pub layer Capture: Stdio, Transcript {
+    let data: str = ""
+    fn write_out(text: str) fails { IoError } { data.push(text) }
+    fn output() -> str { data.clone() }
+}

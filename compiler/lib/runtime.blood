@@ -1,0 +1,21 @@
+/// VM link signatures adapted from Blood’s LEL_RT and RIS_RT_EXTRA fixtures. The VM handles buffer and string instructions directly.
+namespace std.rt;
+pub fn buf_flush() {}
+pub fn buf_alloc_exact_buf(a: u64, b: u64, c: u64) -> u64 { 0u64 }
+pub fn buf_alloc_zeroed_buf(a: u64, b: u64, c: u64) -> u64 { 0u64 }
+pub fn buf_alloc_exact_buf_aligned(a: u64, b: u64, c: u64, d: u64) -> u64 { 0u64 }
+pub fn buf_alloc_zeroed_buf_aligned(a: u64, b: u64, c: u64, d: u64) -> u64 { 0u64 }
+pub fn buf_grow_val(a: u64, b: u64, c: u64, d: u64, e: u64) -> (u64, u64) { (0u64, 0u64) }
+pub fn buf_grow_val_aligned(a: u64, b: u64, c: u64, d: u64, e: u64, f: u64) -> (u64, u64) { (0u64, 0u64) }
+pub fn buf_copy_val_aligned(old_data: u64, alloc_len: u64, copy_len: u64, elem_size: u64, elem_align: u64, site: u64) -> (u64, u64, u64) { (0u64, 0u64, 0u64) }
+pub fn buf_free_sized(p: u64, size: u64, align: u64) {}
+pub fn str_clone_val(data: u64, len: u64, cap: u64) -> (u64, u64, u64) { (0u64, 0u64, 0u64) }
+pub fn str_free_val(data: u64, cap: u64) {}
+pub fn str_join(a: str, b: str, site: u64) -> str { "" }
+pub fn str_equal(a: str, b: str) -> bool { false }
+pub fn str_push_bytes(place: u64, q: u64, n: u64, site: u64) -> str { "" }
+pub fn str_push_slow_place(place: u64, q: u64, n: u64, site: u64) -> str { "" }
+pub fn str_copy_bytes(p: u64, n: u64, site: u64) -> str { "" }
+pub fn str_slice_v2(s: str, start: u64, end: u64, borrowed: bool, site: u64) -> str { "" }
+pub fn str_reserve(place: u64, add: u64, site: u64) {}
+pub fn str_char(cp: u32, site: u64) -> str { "" }

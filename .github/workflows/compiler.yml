@@ -42,12 +42,12 @@ jobs:
           BLOOD_TOOLCHAIN: local
           BLOOD_TOOLCHAIN_AUTO: 0
           BLOOD_CC: /usr/bin/clang-18
-          BLOOD_WASM_LD: /usr/bin/wasm-ld-18
+          BLOOD_WASM_LD: ${{ github.workspace }}/compiler/wasm-ld
         run: |
           cp compiler/runner.blood upstream/compiler/drive/tour_runner.blood
           cd upstream
           echo 'Workspace { members: ["std", "compiler", "pkg/**"] }' > workspace.blood
-          ../toolchain/blood build blood.drive.run_probe --dev --target wasm32-wasip1 -o ../blood.wasm
+          ../toolchain/blood build blood.drive.tour_main --dev --target wasm32-wasip1 -o ../blood.wasm
           ls -lh ../blood.wasm
       - uses: actions/upload-artifact@v4
         with:

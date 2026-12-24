@@ -1,22 +1,47 @@
 namespace blood.drive;
-priv fn run_probe_body() needs { std.sys.Stdio } fails { std.sys.IoError } {
-    let bytes = std.sys.Stdio.read_all_bytes(32768)?
-    let source = bytes.to_str() ?? ""
-    let msg = try {
-        let n = blood.check.check_k2_run([],source,"tour.entry",200000)?
-        "result $n\n"
-    } catch {
-        blood.eval.Gap { what } => "eval gap $what\n"
-        blood.drive.CloseFault.Check { fault } => match fault.why {
-            blood.drive.Why.Rejected { diags } => if diags.len()==0 { "check failed\n" } else { "check ${blood.code_name(diags[0].code)}\n" }
-            _ => "check fault\n"
-        }
-        _ => "failed\n"
-    }
-    std.sys.Stdio.write_out(msg)?
+
+priv fn tour_rejection(diags: Vec<blood.Diag>) -> str {
+    if diags.len() == 0 { return "error Blood rejected the program." }
+    let d = diags[0]
+    "diag ${blood.parse_offset(d)} ${blood.diag.render_diag_human(d)}"
 }
-pub fn run_probe() -> u8 {
+
+priv fn tour_run(input: str) -> str {
+    let parts = input.split("\u{0}")
+    if parts.len() < 2 { return "error Missing source." }
+    let libs: Vec<(str, str)> = []
+    for i in 2..parts.len() {
+        libs.push(("lib${i}.blood", parts[i].clone()))
+    }
+    try {
+        let m = blood.check.check_k2_link(libs, parts[1], parts[0])?
+        let heap = blood.eval.heap_new()
+        let val = blood.eval.run(m, m.entry, [], mut heap, blood.eval.Budget { max_steps: 2000000 })?
+        match val {
+            .Str { s, .. } => "ok $s"
+            .Bits { bits } => "ok $bits"
+            .Unit => "ok "
+            _ => "error Unexpected return value."
+        }
+    } catch {
+        blood.Rejected { diags } => tour_rejection(diags)
+        blood.drive.CloseFault.Check { fault } => "error ${blood.diag.render_fault(fault, .Compact)}"
+        blood.drive.CloseFault.MissingRuntime { missing } => "error Missing runtime functions: ${std.text.join(missing, ", ")}"
+        blood.drive.CloseFault.BodyGap { item, reason } => "error $item: $reason"
+        blood.drive.CloseFault.InvalidBir { item, reason } => "error $item: $reason"
+        blood.eval.Gap { what } => "error Blood VM: $what"
+        blood.eval.Trap { kind, detail, .. } => "error ${compiler.trap_name(kind)} $detail"
+        NotFound { .. } => "error Could not find ${parts[0]}."
+        _ => "error Blood could not compile this program."
+    }
+}
+
+pub fn tour_main() -> u8 {
     provide { std.sys.SystemStdio } {
-        try { run_probe_body()?; 0u8 } catch { _ => 1u8 }
+        try {
+            let bytes = std.sys.Stdio.read_all_bytes(1048576)?
+            std.sys.Stdio.write_out(tour_run(bytes.to_str() ?? ""))?
+            0u8
+        } catch { _ => 1u8 }
     }
 }
