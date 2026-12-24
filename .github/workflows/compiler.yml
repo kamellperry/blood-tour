@@ -49,6 +49,10 @@ jobs:
           echo 'Workspace { members: ["std", "compiler", "pkg/**"] }' > workspace.blood
           ../toolchain/blood build blood.drive.tour_main --dev --target wasm32-wasip1 -o ../blood.wasm
           ls -lh ../blood.wasm
+      - uses: actions/cache/save@v4
+        with:
+          path: blood.wasm
+          key: blood-22-${{ hashFiles('compiler/clang', 'compiler/wasm-ld', 'compiler/runner.blood') }}
       - uses: actions/upload-artifact@v4
         with:
           name: browser-compiler
