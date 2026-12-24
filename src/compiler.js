@@ -16,3 +16,12 @@ export function evaluate(module, entry, source, library) {
   }
   throw Error(response.replace(/^error /, '') || 'The Blood compiler returned no result.')
 }
+
+// Blood reserves main for platform entry. Give it a callable name of equal length
+// so the capture layer can supply Stdio without shifting diagnostic offsets.
+export function runSource(module, source, mode, entry, library) {
+  if (mode === 'test') return evaluate(module, 'test', source, library)
+  const renamed = source.replace(/^(\s*(?:pub\s+)?fn\s+)main(?=\s*\()/m, '$1tRun')
+  if (renamed === source) throw Error('Define fn main() in the tour namespace.')
+  return evaluate(module, 'tour.tour_browser_entry', renamed + '\n' + entry, library)
+}

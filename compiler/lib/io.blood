@@ -7,10 +7,19 @@ pub service Stdio {
 pub service Transcript {
     fn output() -> str
 }
-pub layer Capture: Stdio, Transcript {
-    let data: str = ""
-    fn write_out(text: str) fails { IoError } { data.push(text) }
-    fn output() -> str { data.clone() }
+
+pub fn new_cell<T>(move data: T) -> u64 {
+    let addr = std.rt.cell_alloc(128)
+    std.rt.cell_store_at<T>(addr, move data)
+    addr
+}
+pub layer Capture(slot: u64): Stdio, Transcript {
+    fn write_out(text: str) fails { IoError } {
+        let s = std.rt.cell_load_at<str>(slot)
+        s.push(text)
+        std.rt.cell_store_at<str>(slot, move s)
+    }
+    fn output() -> str { std.rt.cell_load_at<str>(slot) }
 }
 
 pub service Fs {
@@ -21,7 +30,17 @@ pub fn write_text(path: str, text: str) needs { Fs } fails { IoError } {
     Fs.write_text(path, text)?
 }
 pub layer MemFs: Fs {
-    let files: Map<str, str> = Map.new<str, str>()
-    fn read_text(path: str) -> str fails { IoError } { files.lookup(path) ?? fail IoError {} }
-    fn write_text(path: str, text: str) fails { IoError } { files.insert(path.clone(), text.clone()) }
+    let slot: u64 = init_files()
+    fn read_text(path: str) -> str fails { IoError } {
+        let files = std.rt.cell_load_at<Map<str, str>>(slot)
+        let result = files.lookup(path)
+        std.rt.cell_store_at<Map<str, str>>(slot, move files)
+        result ?? fail IoError {}
+    }
+    fn write_text(path: str, text: str) fails { IoError } {
+        let files = std.rt.cell_load_at<Map<str, str>>(slot)
+        files.insert(path.clone(), text.clone())
+        std.rt.cell_store_at<Map<str, str>>(slot, move files)
+    }
 }
+pub fn init_files() -> u64 { new_cell<Map<str, str>>(Map.new<str, str>()) }

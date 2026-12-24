@@ -1,13 +1,33 @@
 import { programs } from './programs.js'
-import { interpret } from './interpreter.js'
 import { runWasm } from './wasm.js'
+import { runSource } from './compiler.js'
+import { entry, library, compilerPath } from '../.build/guest.js'
 
-self.onmessage = ({ data: { code, mode } }) => {
+let compiler
+
+async function loadCompiler(base) {
+  self.postMessage({ progress: 'Loading the Blood compiler…' })
+  const response = await fetch(new URL(compilerPath, base))
+  if (!response.ok) throw Error('Could not load the Blood compiler. Reload the page and retry.')
+  const bytes = response.body.pipeThrough(new DecompressionStream('gzip'))
+  return WebAssembly.compileStreaming(
+    new Response(bytes, {
+      headers: { 'Content-Type': 'application/wasm' },
+    }),
+  )
+}
+
+self.onmessage = async ({ data: { code, mode, base } }) => {
   try {
-    const original = mode === 'run' && Object.hasOwn(programs, code)
-    const output = original ? runWasm(programs[code]) : interpret(code, mode)
+    if (mode === 'run' && Object.hasOwn(programs, code)) {
+      self.postMessage({ output: runWasm(programs[code]) })
+      return
+    }
+    compiler ??= await loadCompiler(base)
+    self.postMessage({ progress: mode === 'test' ? 'Running tests…' : 'Compiling your edit…' })
+    const output = runSource(compiler, code, mode, entry, library)
     self.postMessage({ output })
   } catch (error) {
-    self.postMessage({ error: error.message || 'This example uses syntax outside the tour.' })
+    self.postMessage({ error: error.message || 'Could not run this program.' })
   }
 }

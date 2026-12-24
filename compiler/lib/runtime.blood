@@ -19,3 +19,6 @@ pub fn str_copy_bytes(p: u64, n: u64, site: u64) -> str { "" }
 pub fn str_slice_v2(s: str, start: u64, end: u64, borrowed: bool, site: u64) -> str { "" }
 pub fn str_reserve(place: u64, add: u64, site: u64) {}
 pub fn str_char(cp: u32, site: u64) -> str { "" }
+pub fn cell_alloc(bytes: u64) -> u64 = @intrinsic("rt_alloc");
+pub fn cell_load_at<T: ?Discard>(addr: u64) -> T = @intrinsic("cell_load_at");
+pub fn cell_store_at<T: ?Discard>(addr: u64, move val: T) = @intrinsic("cell_store_at");

@@ -6,20 +6,25 @@ This community guide follows a record shop through its first sale, then explores
 
 ## How it runs
 
-Blood 0.0.22 compiled the original programs to WebAssembly. The page runs them in a worker with a small WASI adapter for output. Edits and test blocks run in a teaching interpreter. It supports the examples, runs tasks sequentially and uses an in-memory filesystem. It can miss errors or reject valid Blood. Use [Blood itself](https://github.com/anomalyco/blood#get-started) to check types, ownership and effects.
+The original examples are precompiled WebAssembly. When you run an edit, the page loads the Blood 0.0.22 checker and evaluation VM in a Web Worker. The checker compiles the program to Blood’s intermediate representation, which the VM executes. Each run starts with fresh memory. Code and progress stay in your browser.
 
-The page keeps edits and progress in browser storage. It sends no code to a server. For offline use, [download the complete HTML file](https://github.com/kamellperry/blood-tour/raw/main/docs/index.html) and open it in a browser.
+[Save the offline edition](https://kamellperry.github.io/blood-tour/offline.html) to run the examples without a connection. It includes the compiler.
+
+The browser supports one file in the `tour` namespace. It uses a small library for the examples and captures output in memory. Tasks run sequentially. It has no access to your files or native processes. Run [Blood locally](https://github.com/anomalyco/blood#get-started) for the full standard library and multi-file projects.
 
 ## Edit the guide
 
-Change the lessons in `src/lessons.js` or the introductory and reference pages in `src/book.js`. The layout lives in `src/index.html`, `src/tour.css` and `src/app.js`. With [Bun](https://bun.sh/) installed, run the following from the repository root.
+Change lessons in `src/lessons.js` or the introductory and reference pages in `src/book.js`. The layout lives in `src/index.html`, `src/tour.css`, and `src/app.js`.
+
+[GitHub Actions](https://github.com/kamellperry/blood-tour/actions/workflows/compiler.yml) builds the tour on a hosted Linux runner. It downloads a checksum-verified release and the matching source revision, then builds `compiler/runner.blood` inside that checkout. The runner uses Blood’s in-memory checker and VM. The workflow caches the Wasm module separately from the library in `compiler/lib`. Changes to lesson code also trigger a new build of the original programs.
+
+The workflow checks edited programs and opens the offline edition in Chrome before publishing to GitHub Pages on `main`. For a local preview, download the `browser-compiler` artifact, place `blood.wasm` in the repository root, and run the following with [Bun](https://bun.sh/).
 
 ```sh
+bun install --frozen-lockfile
 bun run build
 ```
 
-This runs the tests and writes a self-contained `docs/index.html`. Open that file directly to preview your change. GitHub Pages serves the `docs` folder on `main`. Commit the rebuilt page with your source edits.
+Open `.build/site/offline.html` or serve `.build/site` over HTTP.
 
-If you change a Blood example, install Blood 0.0.22, Clang with WebAssembly support and `wasm-ld`. Run `bun run wasm` before the build. This regenerates `src/programs.js` from the example sources. Set `BLOOD_BIN`, `BLOOD_CC` and `BLOOD_WASM_LD` to absolute executable paths if needed. The tests compare both runtimes with the expected output for every program.
-
-[Blood](https://github.com/anomalyco/blood) is a project of Anomaly. This tour is independently maintained. See [the upstream notices](notices/) for the Blood runtime and related materials.
+[Blood](https://github.com/anomalyco/blood) is a project of Anomaly. This tour is independently maintained. See the [upstream notices](notices/) for the compiler, runtime, and adapted library sources.

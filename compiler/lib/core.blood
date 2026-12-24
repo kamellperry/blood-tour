@@ -157,3 +157,25 @@ pub fn std.Map.lookup<V: std.Clone>(m: Map<str, V>, key: str) -> Option<V> {
     }
     .None
 }
+pub fn std.u8.to_u32(x: u8) -> u32 = @intrinsic("cast");
+pub fn std.u8.to_u64(x: u8) -> u64 = @intrinsic("cast");
+pub fn std.u8.to_i64(x: u8) -> i64 = @intrinsic("cast");
+pub fn std.u16.to_u32(x: u16) -> u32 = @intrinsic("cast");
+pub fn std.u16.to_u64(x: u16) -> u64 = @intrinsic("cast");
+pub fn std.u16.to_i64(x: u16) -> i64 = @intrinsic("cast");
+pub fn std.u32.to_u64(x: u32) -> u64 = @intrinsic("cast");
+pub fn std.u32.to_i64(x: u32) -> i64 = @intrinsic("cast");
+pub fn std.u64.to_u32(x: u64) -> u32 = @intrinsic("cast");
+pub fn std.u64.to_i64(x: u64) -> i64 = @intrinsic("cast");
+pub fn std.i8.to_u32(x: i8) -> u32 = @intrinsic("cast");
+pub fn std.i8.to_u64(x: i8) -> u64 = @intrinsic("cast");
+pub fn std.i8.to_i64(x: i8) -> i64 = @intrinsic("cast");
+pub fn std.i16.to_u32(x: i16) -> u32 = @intrinsic("cast");
+pub fn std.i16.to_u64(x: i16) -> u64 = @intrinsic("cast");
+pub fn std.i16.to_i64(x: i16) -> i64 = @intrinsic("cast");
+pub fn std.i32.to_u32(x: i32) -> u32 = @intrinsic("cast");
+pub fn std.i32.to_u64(x: i32) -> u64 = @intrinsic("cast");
+pub fn std.i32.to_i64(x: i32) -> i64 = @intrinsic("cast");
+pub fn std.i64.to_u32(x: i64) -> u32 = @intrinsic("cast");
+pub fn std.i64.to_u64(x: i64) -> u64 = @intrinsic("cast");
+@prelude pub enum Result<T, E> { Ok { value: T }, Err { error: E } }

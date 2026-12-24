@@ -156,7 +156,7 @@ function editor(p) {
     label.textContent = 'Expected'
     result.textContent = p.output
     out.classList.remove('bad')
-    $('#engine').textContent = area.value === p.code ? 'WebAssembly' : 'Tour interpreter'
+    $('#engine').textContent = area.value === p.code ? 'WebAssembly' : 'Blood VM'
     if (area.value !== p.code) {
       label.textContent = 'Output'
       result.textContent = 'Press Run to see your changes.'
@@ -221,7 +221,7 @@ function editor(p) {
         let code = area.value,
           mode = b.dataset.mode
         $('#engine').textContent =
-          mode === 'test' || code !== p.code ? 'Tour interpreter' : 'WebAssembly'
+          mode === 'test' || code !== p.code ? 'Blood VM' : 'WebAssembly'
         panel.classList.add('busy')
         pre.innerHTML = color(code)
         buttons.forEach((x) => (x.disabled = true))
@@ -229,7 +229,9 @@ function editor(p) {
         result.textContent = 'Working…'
         out.classList.remove('bad')
         try {
-          const text = await execute(code, mode)
+          const text = await execute(code, mode, (message) => {
+            if (area.value === code && area.isConnected) result.textContent = message
+          })
           if (area.value === code && area.isConnected) {
             label.textContent = mode === 'test' ? 'Tests' : 'Output'
             result.textContent = text || 'Finished without output.'
