@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Learn Blood with a record shop, a playlist and a queue. Run examples in your browser, change the code and test your ideas. A community guide."
+    />
+    <title>A tour of Blood</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPjxyZWN0IHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHJ4PSIyMjQiIGZpbGw9IiMwZTBlMGUiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1MTIgNDg4KSBzY2FsZSgxLjUpIHRyYW5zbGF0ZSgtNTEyIC01MTMpIj48cGF0aCBkPSJNIDQ5NC43NSAzMDcuMzcgQSAyMC4wIDIwLjAgMCAwIDEgNTI5LjI1IDMwNy4zNyBMIDY0OC4yNCA1MDkuOTkgQSAxNTguMCAxNTguMCAwIDEgMSAzNzUuNzYgNTA5Ljk5IFoiIGZpbGw9IiNkYzFmM2EiLz48L2c+PC9zdmc+Cg=="
+    />
+    <link rel="stylesheet" href="./tour.css" />
+    <script>
+      {
+        const url = new URL(location.href)
+        const requested = url.searchParams.get('theme')
+        let theme = 'dark'
+        try {
+          theme = localStorage.getItem('blood-tour:theme') || theme
+        } catch {}
+        if (requested === 'light' || requested === 'dark') {
+          theme = requested
+          url.searchParams.delete('theme')
+          try {
+            localStorage.setItem('blood-tour:theme', theme)
+            history.replaceState(null, '', url)
+          } catch {}
+        }
+        document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark'
+      }
+    </script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#start" aria-label="Blood home"
+        ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 47" aria-hidden="true">
+          <text
+            x="5"
+            y="35"
+            textLength="170"
+            lengthAdjust="spacingAndGlyphs"
+            fill="currentColor"
+            font-family="Times New Roman,serif"
+            font-weight="bold"
+            font-size="50"
+            letter-spacing="-1"
+          >
+            BLOOD
+          </text>
+          <path stroke="currentColor" stroke-width="2" d="M0 45h180" />
+        </svg> </a
+      ><button class="theme" aria-label="Switch to light mode" title="Switch to light mode">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.65"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path class="moon" d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z" />
+          <g class="sun">
+            <circle cx="12" cy="12" r="4.3" />
+            <path
+              d="M12 1v2.5M12 20.5V23M1 12h2.5M20.5 12H23M4.2 4.2 6 6m12 12 1.8 1.8M4.2 19.8 6 18M18 6l1.8-1.8"
+            />
+          </g>
+        </svg></button
+      ><button id="menu" aria-expanded="false">Contents</button>
+    </header>
+    <div class="shell">
+      <aside>
+        <a class="brand" href="#start" aria-label="Blood home"
+          ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 47" aria-hidden="true">
+            <text
+              x="5"
+              y="35"
+              textLength="170"
+              lengthAdjust="spacingAndGlyphs"
+              fill="currentColor"
+              font-family="Times New Roman,serif"
+              font-weight="bold"
+              font-size="50"
+              letter-spacing="-1"
+            >
+              BLOOD
+            </text>
+            <path stroke="currentColor" stroke-width="2" d="M0 45h180" />
+          </svg> </a
+        ><button class="theme" aria-label="Switch to light mode" title="Switch to light mode">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.65"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path class="moon" d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z" />
+            <g class="sun">
+              <circle cx="12" cy="12" r="4.3" />
+              <path
+                d="M12 1v2.5M12 20.5V23M1 12h2.5M20.5 12H23M4.2 4.2 6 6m12 12 1.8 1.8M4.2 19.8 6 18M18 6l1.8-1.8"
+              />
+            </g>
+          </svg></button
+        ><button id="search" aria-label="Search lessons">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="7" cy="7" r="5" />
+            <path d="m11 11 4 4" /></svg
+          ><span>Search</span><kbd>⌘ K</kbd>
+        </button>
+        <nav aria-label="Chapters"></nav>
+        <span id="state"
+          >Blood 0.0.22 ·
+          <a href="https://github.com/kamellperry/blood-tour">Community guide</a></span
+        >
+      </aside>
+      <main></main>
+    </div>
+    <dialog>
+      <div class="spread">
+        <input aria-label="Find lessons" placeholder="Try interpolation, mut, or Vec…" /><button
+          id="close"
+        >
+          Esc
+        </button>
+      </div>
+      <div id="results"></div>
+    </dialog>
+    <noscript>Enable JavaScript to read the tour and run Blood examples in your browser.</noscript>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

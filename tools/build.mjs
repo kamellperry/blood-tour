@@ -1,0 +1,29 @@
+import { lessons } from '../src/lessons.js'
+import { mkdir } from 'node:fs/promises'
+import { resolve } from 'node:path'
+const cwd = resolve('.build/tour')
+await mkdir(cwd, { recursive: true })
+await Bun.write(cwd + '/package.blood', 'Package { name: "tour", entry: "tour.main" }\n')
+const compiler = process.env.BLOOD_BIN || 'blood'
+const version = Bun.spawnSync([compiler, '--version']).stdout.toString()
+if (!version.startsWith('blood 0.0.22 ')) throw Error('Use Blood 0.0.22 to rebuild the tour.')
+const modules = {}
+for (const lesson of lessons) {
+  await Bun.write(cwd + '/main.blood', lesson.code)
+  const cmd = [compiler, 'build', '--target', 'wasm32-wasip1', '-o', 'program.wasm']
+  const result = Bun.spawnSync(cmd, { cwd })
+  if (result.exitCode !== 0) {
+    console.error(lesson.title, result.stderr.toString().slice(0, 600))
+    continue
+  }
+  const binary = await Bun.file(cwd + '/program.wasm').bytes()
+  const module = new WebAssembly.Module(binary)
+  const imports = WebAssembly.Module.imports(module).map((i) => i.name)
+  console.log(lesson.title, binary.length, imports.join(' '))
+  modules[lesson.code] = Buffer.from(binary).toString('base64')
+}
+if (Object.keys(modules).length !== lessons.length) throw Error('Some examples failed to compile')
+await Bun.write(
+  'src/programs.js',
+  'export const programs = ' + JSON.stringify(modules, null, 2) + '\n',
+)

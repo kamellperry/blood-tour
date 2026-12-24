@@ -1,0 +1,9 @@
+{
+  "name": "blood-tour",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun test && bun tools/bundle.mjs",
+    "wasm": "bun tools/build.mjs"
+  }
+}
