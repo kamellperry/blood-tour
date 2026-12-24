@@ -39,6 +39,11 @@ function save(k, v) {
 if (!/Mac|iPhone|iPad/.test(navigator.platform)) $('kbd').textContent = 'Ctrl K'
 let current
 const nav = $('nav')
+const mobile = matchMedia('(max-width: 900px)')
+const menu = $('#menu')
+const navigation = $('#navigation')
+const contentsPanel = $('#contents')
+const panel = $('.nav-panel')
 const bookKey = (page) => 'book/' + page.slug
 const done = (page) => get(bookKey(page) + ':done') === '1'
 
@@ -51,17 +56,22 @@ function sidebar() {
       return (
         '<details ' +
         (active || (opened[i] ?? i === 0) ? 'open' : '') +
-        '><summary>' +
+        '><summary><span class="chapter-index" aria-hidden="true">' +
+        String(i + 1).padStart(2, '0') +
+        '</span><span>' +
         title +
-        '</summary>' +
+        '</span></summary>' +
         pages
           .map(
             (page) =>
               '<a href="#' +
               page.slug +
               '"' +
-              (page.slug === activeSlug ? ' class="active" aria-current="page"' : '') +
+              (page.slug === activeSlug ? ' class="active ruby" aria-current="page"' : '') +
               '>' +
+              (page.slug === activeSlug
+                ? '<span class="page-marker" aria-hidden="true"></span>'
+                : '') +
               page.title +
               (done(page) ? '<i aria-label="Completed">✓</i>' : '') +
               '</a>',
@@ -79,9 +89,19 @@ function sidebar() {
 }
 function revealChapter() {
   const a = $('nav .active')
+  if (mobile.matches) {
+    if (!contentsPanel.classList.contains('show')) return
+    if (a) a.closest('details').open = true
+    const top = a
+      ? a.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop
+      : 0
+    const height = panel.clientHeight - 40
+    panel.scrollTop = top + (a?.offsetHeight ?? 0) <= height ? 0 : top - height * 0.35
+    return
+  }
   if (!a) return
   const r = a.getBoundingClientRect()
-  if (r.bottom > innerHeight || r.top < 70) $('aside').scrollTop += r.top - innerHeight * 0.45
+  if (r.bottom > innerHeight || r.top < 70) contentsPanel.scrollTop += r.top - innerHeight * 0.45
 }
 
 function contents() {
@@ -91,7 +111,7 @@ function contents() {
     '</h1><p>' +
     home.intro +
     '</p>' +
-    '<p>If you’ve used variables, functions and loops, you know enough to start. You can run the first example in this browser. You’ll need a terminal when you start working with several files.</p>' +
+    '<p>If you’ve used variables, functions and loops, you know enough to start. Run your first program right here. You’ll need a terminal when you start working with several files.</p>' +
     '<div class="entry-links"><a href="#hello-blood">Write your first program →</a><a href="#installation">Install Blood</a></div></div>' +
     '<ol class="chapters">' +
     chapters
@@ -141,7 +161,8 @@ function openPlayground(slug) {
       choices.push({
         slug: key,
         title: page.title,
-        code: get(bookKey(page)) ?? page.code,
+        code: page.code,
+        initial: get(bookKey(page)),
         from: page,
       })
     }
@@ -209,6 +230,18 @@ function enableCopy(button) {
   }
 }
 
+function showOverflow(pre) {
+  const end = pre.scrollWidth - pre.clientWidth
+  pre.classList.toggle('more-left', pre.scrollLeft > 1)
+  pre.classList.toggle('more-right', end - pre.scrollLeft > 1)
+}
+const snippets = new ResizeObserver((entries) => {
+  for (const { target } of entries) {
+    if (target.scrollWidth > target.clientWidth + 1) target.tabIndex = 0
+    else target.removeAttribute('tabindex')
+    showOverflow(target)
+  }
+})
 function snippet({ language, lines, file }) {
   const code =
     '<div class="snippet"><pre data-language="' +
@@ -233,7 +266,7 @@ function lab(play) {
     <div class="bar"><code>main.blood</code>${copyButton}<button id="reset">Reset</button>${extra}</div>
     <div class="edit">
       <div class="nums" aria-hidden="true"></div><pre aria-hidden="true"></pre>
-      <textarea aria-label="Blood source code" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+      <textarea wrap="off" aria-label="Blood source code" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
       <div class="sweep"></div>
     </div>
     <div class="controls">
@@ -255,7 +288,8 @@ function editor(p, play) {
   const key = play ? p.slug : bookKey(p)
   const saved = get(key)
   const oldDefault = earlierLessons.find((x) => x.slug === 'hello-blood').code
-  area.value = p.slug === 'playground' && saved === oldDefault ? p.code : (saved ?? p.code)
+  area.value =
+    p.slug === 'playground' && saved === oldDefault ? p.code : (saved ?? p.initial ?? p.code)
   const runButton = $('[data-mode=run]')
   const testButton = $('[data-mode=test]')
   if (play) {
@@ -286,13 +320,12 @@ function editor(p, play) {
     pre.innerHTML = color(area.value)
     nums.textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n')
     resize()
-    align()
     if (play) {
       $('#saved').textContent = save(key, area.value)
         ? 'Saved in this browser'
         : 'Kept in this tab only'
     } else if (area.value !== p.code || get(key) != null) save(key, area.value)
-    const tests = /^\s*test\s+"/m.test(area.value)
+    const tests = /(?:^|[;}])\s*test\s+"/m.test(area.value)
     const testOnly = tests && !/\bfn\s+main\s*\(/.test(area.value)
     testButton.hidden = !tests
     testButton.classList.toggle('primary', testOnly)
@@ -362,6 +395,16 @@ function editor(p, play) {
       area.scrollLeft = Math.max(0, spot.offsetLeft - 45)
     align()
   }
+  function revealOutput() {
+    const controls = runButton.parentElement.getBoundingClientRect()
+    if (
+      controls.bottom > 0 &&
+      controls.top < innerHeight &&
+      result.getBoundingClientRect().bottom > innerHeight
+    ) {
+      out.scrollIntoView({ block: 'nearest' })
+    }
+  }
   const panel = area.parentElement
   let buttons = [...document.querySelectorAll('[data-mode]')]
   buttons.forEach(
@@ -376,6 +419,7 @@ function editor(p, play) {
         label.textContent = 'Output'
         result.textContent = mode === 'run' ? 'Running…' : 'Running tests…'
         out.classList.remove('bad')
+        revealOutput()
         try {
           const text = await execute(code, mode, (message) => {
             if (area.value === code && area.isConnected) result.textContent = message
@@ -392,6 +436,7 @@ function editor(p, play) {
             pointToError(error.message, code)
           }
         } finally {
+          if (area.isConnected && area.value === code) revealOutput()
           panel.classList.remove('busy')
           buttons.forEach((x) => (x.disabled = false))
         }
@@ -516,7 +561,7 @@ function methodPage(page) {
     <h1>${esc(page.title)}</h1><p>${fmt(m.description)}</p>
     <div class="signature">${snippet(listing(m.signature))}</div>
     <h2>Example</h2>${code}${how}
-    <div class="links"><a href="#growing-a-vector">Learn about vectors</a><a href="https://github.com/anomalyco/blood/blob/v0.0.22/${esc(m.file)}">Source in ${esc(m.file)}</a></div>
+    <div class="links"><a href="#vec-signatures">How to read a Vec signature</a><a href="https://github.com/anomalyco/blood/blob/v0.0.22/${esc(m.file)}">Source in ${esc(m.file)}</a></div>
     </article>`
 }
 
@@ -553,26 +598,68 @@ function bookPage(p) {
   }
   marked()
 }
-function closeMenu() {
-  $('aside').classList.remove('show')
-  $('#menu').setAttribute('aria-expanded', 'false')
+function setMenu(open) {
+  const wasOpen = contentsPanel.classList.contains('show')
+  contentsPanel.classList.toggle('show', open)
+  contentsPanel.inert = mobile.matches && !open
+  $('main').inert = open
+  $('.skip').inert = open
+  document.documentElement.classList.toggle('menu-open', open)
+  menu.setAttribute('aria-expanded', String(open))
+  menu.setAttribute('aria-label', open ? 'Close contents' : 'Open contents')
+  if (open) {
+    navigation.setAttribute('role', 'dialog')
+    navigation.setAttribute('aria-modal', 'true')
+    navigation.setAttribute('aria-labelledby', 'contents-title')
+    revealChapter()
+  } else {
+    navigation.removeAttribute('role')
+    navigation.removeAttribute('aria-modal')
+    navigation.removeAttribute('aria-labelledby')
+  }
+  if (mobile.matches && (open || wasOpen)) menu.focus({ preventScroll: true })
 }
+function closeMenu() {
+  setMenu(false)
+}
+mobile.addEventListener('change', () => {
+  closeMenu()
+  revealChapter()
+})
+$('.skip').onclick = () => $('main').focus()
+const readingPositions = new Map()
+history.scrollRestoration = 'manual'
 function render(event) {
+  snippets.disconnect()
+  if (event) readingPositions.set(new URL(event.oldURL).hash, window.scrollY)
   window.onresize = null
   if (dialog.open) dialog.close()
   closeMenu()
   const slug = location.hash.slice(1)
+  const returning =
+    history.state?.bookPage === slug ||
+    (current === playground && event && new URL(event.oldURL).hash === '#playground/' + slug) ||
+    (current?.method && slug === 'vec-methods')
+  history.replaceState({ bookPage: slug }, '')
   current = slug.startsWith('playground/') ? playground : (bySlug.get(slug) ?? home)
   document.title = current === home ? home.title : current.title + ' · ' + home.title
   sidebar()
   if (current === playground) openPlayground(slug)
-  else if (current === home) $('main').innerHTML = '<article>' + contents() + '</article>'
+  else if (current === home && slug && slug !== home.slug) {
+    document.title = 'Page not found · ' + home.title
+    $('main').innerHTML =
+      '<article><h1>Page not found</h1><p>This address doesn’t match a page in the book. <a href="#start">Browse the chapters</a> or search for the topic by name.</p></article>'
+  } else if (current === home) $('main').innerHTML = '<article>' + contents() + '</article>'
   else if (current.method) methodPage(current)
   else bookPage(current)
 
   document.querySelectorAll('.copy').forEach(enableCopy)
+  for (const pre of document.querySelectorAll('.snippet pre')) {
+    snippets.observe(pre)
+    pre.onscroll = () => showOverflow(pre)
+  }
   if (event) $('main').focus({ preventScroll: true })
-  window.scrollTo(0, 0)
+  window.scrollTo(0, returning ? (readingPositions.get(location.hash) ?? 0) : 0)
 }
 const dialog = $('dialog'),
   input = $('dialog input'),
@@ -596,7 +683,8 @@ function filter() {
       .join('') || '<p>No matches. Try a shorter phrase.</p>'
   results.scrollTop = 0
 }
-$('#search').onclick = () => {
+$('#search').onclick = $('#mobile-search').onclick = () => {
+  closeMenu()
   input.value = ''
   filter()
   dialog.showModal()
@@ -604,7 +692,13 @@ $('#search').onclick = () => {
 }
 input.oninput = filter
 $('#close').onclick = () => dialog.close()
-results.onclick = () => dialog.close()
+results.onclick = (event) => {
+  const link = event.target.closest('a')
+  if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  dialog.close()
+  location.hash = link.hash
+}
 input.onkeydown = (e) => {
   let a = $('.chosen')
   if (!a) return
@@ -624,24 +718,25 @@ input.onkeydown = (e) => {
   }
 }
 
-$('#menu').onclick = () => {
-  $('#menu').setAttribute('aria-expanded', String($('aside').classList.toggle('show')))
-  revealChapter()
-}
-$('aside').onclick = (event) => {
-  if (event.target.closest('a')) closeMenu()
-}
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('aside, #menu')) closeMenu()
+menu.onclick = () => setMenu(!contentsPanel.classList.contains('show'))
+navigation.addEventListener('click', (event) => {
+  if (mobile.matches && event.target.closest('a')) closeMenu()
 })
 document.onkeydown = (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()
-    $('#search').click()
+    $(mobile.matches ? '#mobile-search' : '#search').click()
   }
-  if (e.key === 'Escape') {
-    $('aside').classList.remove('show')
-    $('#menu').setAttribute('aria-expanded', 'false')
+  if (!contentsPanel.classList.contains('show')) return
+  if (e.key === 'Escape') closeMenu()
+  if (e.key === 'Tab') {
+    const first = $('header .brand'),
+      last = $('#state a')
+    if (document.activeElement === (e.shiftKey ? first : last)) {
+      e.preventDefault()
+      const target = e.shiftKey ? last : first
+      target.focus()
+    }
   }
 }
 window.onhashchange = render
@@ -652,6 +747,7 @@ function displayTheme(theme) {
     .getPropertyValue('--paper')
     .trim()
   const label = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+  $('.theme span').textContent = theme === 'dark' ? 'Light mode' : 'Dark mode'
   for (const btn of document.querySelectorAll('.theme')) {
     btn.title = label
     btn.setAttribute('aria-label', label)

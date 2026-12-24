@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta
       name="description"
       content="Learn Blood by building a command-line timer. Run examples in your browser, write tests and look up standard library functions."
@@ -36,121 +36,225 @@
     </script>
   </head>
   <body>
-    <header>
-      <a class="brand" href="#start" aria-label="The Blood Book"
-        ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 47" aria-hidden="true">
-          <text
-            x="5"
-            y="35"
-            textLength="170"
-            lengthAdjust="spacingAndGlyphs"
-            fill="currentColor"
-            font-family="Times New Roman,serif"
-            font-weight="bold"
-            font-size="50"
-            letter-spacing="-1"
-          >
-            BLOOD
-          </text>
-          <path stroke="currentColor" stroke-width="2" d="M0 45h180" />
-        </svg> </a
-      ><button class="theme" aria-label="Switch to light mode" title="Switch to light mode">
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.65"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path class="moon" d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z" />
-          <g class="sun">
-            <circle cx="12" cy="12" r="4.3" />
-            <path
-              d="M12 1v2.5M12 20.5V23M1 12h2.5M20.5 12H23M4.2 4.2 6 6m12 12 1.8 1.8M4.2 19.8 6 18M18 6l1.8-1.8"
-            />
-          </g>
-        </svg></button
-      ><a class="play-link" href="#playground">Playground</a
-      ><button id="menu" aria-expanded="false">Contents</button>
-    </header>
+    <button class="skip" type="button">Skip to content</button>
     <div class="shell">
-      <aside>
-        <a class="brand" href="#start" aria-label="The Blood Book"
-          ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 47" aria-hidden="true">
-            <text
-              x="5"
-              y="35"
-              textLength="170"
-              lengthAdjust="spacingAndGlyphs"
-              fill="currentColor"
-              font-family="Times New Roman,serif"
-              font-weight="bold"
-              font-size="50"
-              letter-spacing="-1"
-            >
-              BLOOD
-            </text>
-            <path stroke="currentColor" stroke-width="2" d="M0 45h180" />
-          </svg> </a
-        ><button class="theme" aria-label="Switch to light mode" title="Switch to light mode">
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.65"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path class="moon" d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z" />
-            <g class="sun">
-              <circle cx="12" cy="12" r="4.3" />
+      <div id="navigation">
+        <header>
+          <a class="brand" href="#start" aria-label="The Blood Book"
+            ><svg class="drop" viewBox="0 0 30 40" aria-hidden="true">
+              <defs>
+                <linearGradient id="vial" x2="0.15" y2="1">
+                  <stop stop-color="#fe563e" />
+                  <stop offset=".49" stop-color="#990514" />
+                  <stop offset=".8" stop-color="#ec1018" />
+                  <stop offset="1" stop-color="#9b0000" />
+                </linearGradient>
+                <linearGradient id="glass-edge" x2=".4" y2="1">
+                  <stop stop-color="#ff9580" />
+                  <stop offset=".58" stop-color="#ff3827" />
+                  <stop offset="1" stop-color="#ff7772" />
+                </linearGradient>
+              </defs>
               <path
-                d="M12 1v2.5M12 20.5V23M1 12h2.5M20.5 12H23M4.2 4.2 6 6m12 12 1.8 1.8M4.2 19.8 6 18M18 6l1.8-1.8"
+                d="M15 1.8C12 8 2 17 2 25a13 13 0 1 0 26 0C28 17 18 8 15 1.8Z"
+                fill="url(#vial)"
+                stroke="url(#glass-edge)"
+                stroke-width="1.1"
               />
-            </g>
-          </svg></button
-        ><button id="search" aria-label="Search the book">
-          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6">
-            <circle cx="7" cy="7" r="5" />
-            <path d="m11 11 4 4" /></svg
-          ><span>Search</span><kbd>⌘ K</kbd>
-        </button>
-        <a class="play-link" href="#playground"
-          ><svg
-            aria-hidden="true"
-            width="15"
-            height="15"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linejoin="round"
+              <path d="M3 23C10 20 19 26 27 22C28 32 21 36 15 36S2 32 3 23Z" fill="#ff271c" />
+              <path d="M3 23C10 20 19 26 27 22" stroke="#ffafa2" stroke-width="1.5" fill="none" />
+              <path
+                d="M6 23Q6 19 11 13M24 28Q23.5 31 20 33"
+                fill="none"
+                stroke="#fff2e5"
+                opacity=".87"
+                stroke-width="1.65"
+                stroke-linecap="round"
+              />
+              <circle cx="9" cy="29" r="1.45" fill="#ff9183" /></svg
+            ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 47" aria-hidden="true">
+              <text
+                x="5"
+                y="35"
+                textLength="170"
+                lengthAdjust="spacingAndGlyphs"
+                fill="currentColor"
+                font-family="Times New Roman,serif"
+                font-weight="bold"
+                font-size="50"
+                letter-spacing="-1"
+              >
+                BLOOD
+              </text>
+              <path stroke="currentColor" stroke-width="2" d="M0 45h180" /></svg
+          ></a>
+          <button
+            id="mobile-search"
+            class="glass"
+            type="button"
+            aria-label="Search the book"
+            aria-haspopup="dialog"
+            title="Search the book"
           >
-            <path d="M3.75 2.25 13.25 8 3.75 13.75Z" />
+            <svg
+              aria-hidden="true"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <circle cx="10.25" cy="10.25" r="6.85" />
+              <path d="m15.4 15.4 5.3 5.3" />
+            </svg>
+          </button>
+          <a class="play-link glass" href="#playground" aria-label="Playground" title="Playground">
+            <svg
+              aria-hidden="true"
+              width="23"
+              height="23"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m3.8 6.2 6 5.8-6 5.8M13 18h7.4" />
+            </svg>
+          </a>
+          <button
+            id="menu"
+            class="ruby"
+            type="button"
+            aria-label="Open contents"
+            aria-controls="contents"
+            aria-expanded="false"
+          >
+            <svg
+              aria-hidden="true"
+              width="23"
+              height="23"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <path d="M3 9h18" />
+              <path d="M3 15h18" />
+            </svg>
+          </button>
+        </header>
+        <aside id="contents">
+          <div class="nav-window">
+            <div class="nav-panel">
+              <div class="nav-heading">
+                <span id="contents-title">Contents</span>
+                <a class="brand" href="#start" aria-label="The Blood Book"
+                  ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 47" aria-hidden="true">
+                    <text
+                      x="5"
+                      y="35"
+                      textLength="170"
+                      lengthAdjust="spacingAndGlyphs"
+                      fill="currentColor"
+                      font-family="Times New Roman,serif"
+                      font-weight="bold"
+                      font-size="50"
+                      letter-spacing="-1"
+                    >
+                      BLOOD
+                    </text>
+                    <path stroke="currentColor" stroke-width="2" d="M0 45h180" />
+                  </svg> </a
+                ><button
+                  class="theme"
+                  aria-label="Switch to light mode"
+                  title="Switch to light mode"
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.65"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path class="moon" d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z" />
+                    <g class="sun">
+                      <circle cx="12" cy="12" r="4.3" />
+                      <path
+                        d="M12 1v2.5M12 20.5V23M1 12h2.5M20.5 12H23M4.2 4.2 6 6m12 12 1.8 1.8M4.2 19.8 6 18M18 6l1.8-1.8"
+                      />
+                    </g></svg
+                  ><span></span>
+                </button>
+              </div>
+              <button id="search" aria-haspopup="dialog" aria-label="Search the book">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <circle cx="7" cy="7" r="5" />
+                  <path d="m11 11 4 4" /></svg
+                ><span>Search</span><kbd>⌘ K</kbd>
+              </button>
+              <a class="play-link" href="#playground"
+                ><svg
+                  aria-hidden="true"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linejoin="round"
+                >
+                  <path d="M3.75 2.25 13.25 8 3.75 13.75Z" />
+                </svg>
+                Playground</a
+              >
+              <nav aria-label="Chapters"></nav>
+              <span id="state"
+                >Blood 0.0.22 ·
+                <a href="https://github.com/kamellperry/blood-tour">Community guide</a></span
+              >
+            </div>
+          </div>
+          <svg class="edge" preserveAspectRatio="none" viewBox="0 0 400 40" aria-hidden="true">
+            <defs>
+              <linearGradient id="liquid" x2="0" y2="1">
+                <stop stop-color="#670309" stop-opacity="0" />
+                <stop offset=".6" stop-color="#bb0316" stop-opacity=".75" />
+                <stop offset=".84" stop-color="#ee0a1b" />
+                <stop offset="1" stop-color="#ff553f" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M0 0H400V28Q373 33 309 29T178 31Q148 33 117 27T58 29Q27 34 0 27Z"
+              fill="url(#liquid)"
+            />
+            <path
+              d="M400 28Q373 33 309 29T178 31Q148 33 117 27T58 29Q27 34 0 27"
+              fill="none"
+              stroke="#ff9381"
+              stroke-width="1.6"
+            />
           </svg>
-          Playground</a
-        >
-        <nav aria-label="Chapters"></nav>
-        <span id="state"
-          >Blood 0.0.22 ·
-          <a href="https://github.com/kamellperry/blood-tour">Community guide</a></span
-        >
-      </aside>
-      <main tabindex="-1"></main>
+        </aside>
+      </div>
+      <main id="reading" tabindex="-1"></main>
     </div>
     <dialog aria-label="Search the book">
       <div class="spread">
         <input aria-label="Search the book" placeholder="Try interpolation, mut, or Vec…" /><button
           id="close"
+          aria-label="Close search"
         >
-          Esc
+          <span>Esc</span><span>Close</span>
         </button>
       </div>
       <div id="results"></div>
