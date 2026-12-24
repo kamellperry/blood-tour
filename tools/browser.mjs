@@ -12,6 +12,20 @@ try {
     if (request.url().startsWith('http')) requests.push([request.method(), request.url()])
   })
   const url = process.argv[2]
+  if (!url) {
+    const cold = await browser.newPage()
+    await cold.route('https://tour.test/**', (route) =>
+      route.request().resourceType() === 'document'
+        ? route.fulfill({ path: '.build/site/index.html', contentType: 'text/html' })
+        : route.abort(),
+    )
+    await cold.goto('https://tour.test/#playground')
+    await cold.click('[data-mode=run]')
+    await cold.waitForSelector('[data-mode=run]:enabled')
+    assert.equal(await cold.innerText('.output pre'), 'Hello, world!')
+    await cold.close()
+  }
+
   if (!url) await page.context().setOffline(true)
   await page.goto(url || pathToFileURL('.build/site/offline.html').href)
 
