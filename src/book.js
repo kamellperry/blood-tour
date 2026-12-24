@@ -191,7 +191,7 @@ export const welcome = {
     ],
     [
       'Running in your browser',
-      'The original programs run as WebAssembly. When you edit one, the tour switches to a small interpreter that understands the examples. For full type and ownership checks, use the Blood compiler.',
+      'The original programs run as WebAssembly. When you run an edit, your browser loads the Blood compiler and runs the checked program in Blood’s virtual machine. Your code stays in this tab and its local storage.',
     ],
   ],
 }
@@ -207,11 +207,11 @@ export const running = {
     ],
     [
       'Your edits and tests',
-      'Change the code and press Run. The tour interpreter reads your edits in a browser worker. Test runs the test blocks instead of main. Try changing an assertion to see where it fails. Reset brings back the original, and Undo reset restores your edit.',
+      'Change the code and press Run. Blood checks your edits in a browser worker. The first edit you run loads the compiler. The offline edition includes it in the HTML file. Test runs the test blocks instead of main. Try changing an assertion to see where it fails. Reset brings back the original, and Undo reset restores your edit.',
     ],
     [
-      'What the interpreter covers',
-      'The interpreter supports the syntax and library calls used in these lessons. It executes tasks in order and keeps files in memory. It checks some common mistakes as it runs, but it can accept programs Blood rejects or reject valid Blood. Use the compiler for full type, ownership and effect checks.',
+      'What runs here',
+      'The browser uses the checker and virtual machine in Blood 0.0.22. The tour supplies a small library for the examples, runs tasks sequentially, captures output in memory and limits execution steps. Use the desktop toolchain for the full standard library, native services and multi-file packages.',
     ],
     [
       'Run the full compiler',

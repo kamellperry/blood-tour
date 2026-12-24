@@ -1,0 +1,37 @@
+namespace std.tasks;
+@derive(Copy) pub struct CancelToken { priv cancel_addr: u64, priv parent_addr: u64 }
+@derive(Copy) pub struct ScopeFrame { priv cancel_cell: u64, priv scope_id: u64 }
+@derive(Copy) pub struct TaskCell { priv addr: u64 }
+@derive(Copy) pub struct NoError {}
+pub struct TaskInner<T, E> { cancel_addr: u64, task_id: u64, cell: u64, outcome: std.Option<std.Result<T, E>> }
+pub linear struct Task<T, E> { priv inner: TaskInner<T, E> }
+fn make_task_cell(addr: u64) -> TaskCell { TaskCell { addr } }
+pub service Tasks {
+    fn scope_enter(parent: CancelToken, max_concurrency: std.Option<u64>) -> ScopeFrame from {}
+    fn scope_exit(frame: ScopeFrame)
+    fn token(frame: ScopeFrame) -> CancelToken
+    fn fork(frame: ScopeFrame, job: || -> ()) -> Task<(), NoError> from {}
+    fn join(task_id: u64, cell: TaskCell)
+    fn join_raw(move task: Task<(), NoError>)
+    fn cancel(token: CancelToken)
+    fn is_cancelled(token: CancelToken) -> bool
+    fn yield_now(frame: ScopeFrame) -> u64
+    fn scope_context(next: std.Option<CancelToken>) -> CancelToken
+}
+pub layer PoolTasks: Tasks {
+    fn scope_enter(parent: CancelToken, max_concurrency: Option<u64>) -> ScopeFrame {
+        ScopeFrame { cancel_cell: 0, scope_id: 1 }
+    }
+    fn scope_exit(frame: ScopeFrame) {}
+    fn token(frame: ScopeFrame) -> CancelToken { CancelToken { cancel_addr: 0, parent_addr: 0 } }
+    fn fork(frame: ScopeFrame, job: || -> ()) -> Task<(), NoError> {
+        job()
+        Task<(), NoError> { inner: TaskInner<(), NoError> { cancel_addr: 0, task_id: 0, cell: 0, outcome: .Some(.Ok(())) } }
+    }
+    fn join(task_id: u64, cell: TaskCell) {}
+    fn join_raw(move task: Task<(), NoError>) { let Task { inner } = move task; let _ = inner }
+    fn cancel(token: CancelToken) {}
+    fn is_cancelled(token: CancelToken) -> bool { false }
+    fn yield_now(frame: ScopeFrame) -> u64 { 0 }
+    fn scope_context(next: Option<CancelToken>) -> CancelToken { CancelToken { cancel_addr: 0, parent_addr: 0 } }
+}

@@ -1,0 +1,104 @@
+namespace blood.drive;
+
+priv fn tour_rejection(diags: Vec<blood.Diag>) -> str {
+    if diags.len() == 0 { return "error Blood rejected the program." }
+    let d = diags[0]
+    "diag ${blood.parse_offset(d)} ${blood.diag.render_diag_human(d)}"
+}
+
+priv fn tour_run(input: str) -> str {
+    let parts = input.split("\u{0}")
+    if parts.len() < 2 { return "error Missing source." }
+    let libs: Vec<(str, str)> = []
+    for i in 2..parts.len() {
+        libs.push(("lib${i}.blood", parts[i].clone()))
+    }
+    if parts[0] == "test" { return tour_tests(parts[1], libs) }
+    if parts[0] == "run" { return tour_program(parts[1], libs) }
+    tour_eval(parts[1], parts[0], libs)
+}
+
+priv fn tour_program(source: str, libs: Vec<(str, str)>) -> str {
+    let tree = try { blood.parse(source)? } catch {
+        blood.Rejected { diags } => return tour_rejection(diags)
+    }
+    for item in tree.items {
+        if item.name != "main" { continue }
+        let .Fn { needs_row, fails_row, .. } = item.kind else { continue }
+        if needs_row is .None { return tour_eval(source, "${tree.ns}.main", libs) }
+
+        // A platform main cannot be called. Rename only its declaration and keep byte offsets.
+        let lo = item.name_span.lo.to_u64()
+        let hi = item.name_span.hi.to_u64()
+        let user = "${source[0..lo]}tRun${source[hi..source.len]}"
+        let invoke = if fails_row is .None { "tRun()" } else {
+            "try { tRun()? } catch { _ => return \"Output failed.\" }"
+        }
+        let wrapper = """
+pub fn tour_browser_entry() -> str {
+    provide { std.sys.Capture(std.sys.new_cell<str>("")) } {
+        $invoke
+        std.sys.Transcript.output()
+    }
+}
+"""
+        let response = tour_eval("$user\n$wrapper", "${tree.ns}.tour_browser_entry", libs)
+        if response.starts_with("ok ") { return response }
+        return response.replace(".tRun)", ".main)").replace(".tour_browser_entry)", ".main)")
+    }
+    "error Define fn main() to run this program."
+}
+
+priv fn tour_tests(source: str, libs: Vec<(str, str)>) -> str {
+    let tree = try { blood.parse(source)? } catch {
+        blood.Rejected { diags } => return tour_rejection(diags)
+    }
+    let report = ""
+    for item in tree.items {
+        if item.kind is blood.SurfaceItemKind.Test { body, params, .. } {
+            if params.len() != 0 { return "error Run parameterized tests with blood test." }
+            let span = tree.exprs[body.index()].span
+            let block = source[span.lo.to_u64()..span.hi.to_u64()]
+            let program = "$source\npub fn tour_test_entry() $block\n"
+            let result = tour_eval(program, "${tree.ns}.tour_test_entry", libs)
+            if !result.starts_with("ok ") { return "error ${item.name}: $result" }
+            report.push("✓ ${item.name}\n")
+        }
+    }
+    if report == "" { return "error No tests found." }
+    "ok $report"
+}
+
+priv fn tour_eval(source: str, entry: str, libs: Vec<(str, str)>) -> str {
+    try {
+        let m = blood.check.check_k2_link(libs, source, entry)?
+        let heap = blood.eval.heap_new()
+        let val = blood.eval.run(m, m.entry, [], mut heap, blood.eval.Budget { max_steps: 2000000 })?
+        match val {
+            .Str { s, .. } => "ok $s"
+            .Bits { bits } => "ok $bits"
+            .Unit => "ok "
+            _ => "error Unexpected return value."
+        }
+    } catch {
+        blood.Rejected { diags } => tour_rejection(diags)
+        blood.drive.CloseFault.Check { fault } => "error ${blood.diag.render_fault(fault, .Compact)}"
+        blood.drive.CloseFault.MissingRuntime { missing } => "error Missing runtime functions: ${std.text.join(missing, ", ")}"
+        blood.drive.CloseFault.BodyGap { item, reason } => "error $item: $reason"
+        blood.drive.CloseFault.InvalidBir { item, reason } => "error $item: $reason"
+        blood.eval.Gap { what } => "error Blood VM: $what"
+        blood.eval.Trap { kind, detail, .. } => "error ${compiler.trap_name(kind)} $detail"
+        NotFound { .. } => "error Could not find $entry."
+        _ => "error Blood could not compile this program."
+    }
+}
+
+pub fn tour_main() -> u8 {
+    provide { std.sys.SystemStdio } {
+        try {
+            let bytes = std.sys.Stdio.read_all_bytes(1048576)?
+            std.sys.Stdio.write_out(tour_run(bytes.to_str() ?? ""))?
+            0u8
+        } catch { _ => 1u8 }
+    }
+}

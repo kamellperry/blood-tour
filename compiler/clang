@@ -1,0 +1,9 @@
+#!/bin/bash
+# Blood ends compiler options with --. Replace -O0 before that separator.
+# At -O0, two checker functions exceed the browser limit of 50,000 locals.
+args=()
+for arg do
+  if [[ "$arg" == -O0 ]]; then arg=-Oz; fi
+  args+=("$arg")
+done
+exec /usr/bin/clang-18 -Oz "${args[@]}"

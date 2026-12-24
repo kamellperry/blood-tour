@@ -156,7 +156,7 @@ function editor(p) {
     label.textContent = 'Expected'
     result.textContent = p.output
     out.classList.remove('bad')
-    $('#engine').textContent = area.value === p.code ? 'WebAssembly' : 'Tour interpreter'
+    $('#engine').textContent = area.value === p.code ? 'WebAssembly' : 'Blood VM'
     if (area.value !== p.code) {
       label.textContent = 'Output'
       result.textContent = 'Press Run to see your changes.'
@@ -221,7 +221,7 @@ function editor(p) {
         let code = area.value,
           mode = b.dataset.mode
         $('#engine').textContent =
-          mode === 'test' || code !== p.code ? 'Tour interpreter' : 'WebAssembly'
+          mode === 'test' || code !== p.code ? 'Blood VM' : 'WebAssembly'
         panel.classList.add('busy')
         pre.innerHTML = color(code)
         buttons.forEach((x) => (x.disabled = true))
@@ -229,7 +229,9 @@ function editor(p) {
         result.textContent = 'Working…'
         out.classList.remove('bad')
         try {
-          const text = await execute(code, mode)
+          const text = await execute(code, mode, (message) => {
+            if (area.value === code && area.isConnected) result.textContent = message
+          })
           if (area.value === code && area.isConnected) {
             label.textContent = mode === 'test' ? 'Tests' : 'Output'
             result.textContent = text || 'Finished without output.'
@@ -287,9 +289,13 @@ function render() {
       )
       .join('')
   let body = p.code ? lesson() : i === 0 ? lab() + text() : text()
-  if (i === 2)
-    body +=
-      '<div class="links"><a href="https://github.com/anomalyco/blood#get-started">Install Blood</a></div>'
+  if (p === running) {
+    const download = location.protocol === 'file:'
+      ? ''
+      : '<a href="./offline.html" download="A Tour of Blood.html">Download the offline tour</a>'
+    body += '<div class="links">' + download +
+      '<a href="https://github.com/anomalyco/blood#get-started">Install Blood</a></div>'
+  }
   if (i === 1)
     body +=
       '<div class="links"><a href="https://github.com/anomalyco/blood#get-started">Install Blood</a><a href="https://github.com/shardmods/zed-blood">Zed extension</a></div>'

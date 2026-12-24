@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "bun test && bun tools/bundle.mjs",
+    "build": "bun test ./tests --timeout 60000 && bun tools/bundle.mjs",
     "wasm": "bun tools/build.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
   }
 }

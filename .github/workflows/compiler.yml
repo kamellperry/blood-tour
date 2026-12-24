@@ -1,0 +1,113 @@
+name: Blood in the browser
+on:
+  workflow_dispatch:
+  push:
+    branches: [browser-compiler, main]
+permissions:
+  contents: read
+concurrency:
+  group: browser-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compiler:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Check for new or changed lessons
+        id: lessons
+        run: |
+          bun -e "import { lessons } from './src/lessons.js'
+          import { programs } from './src/programs.js'
+          console.log('rebuild=' + lessons.some(l => !Object.hasOwn(programs, l.code)))" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: wasm
+        with:
+          path: blood.wasm
+          key: blood-22-${{ hashFiles('compiler/clang', 'compiler/wasm-ld', 'compiler/runner.blood') }}
+      - uses: actions/checkout@v4
+        if: steps.wasm.outputs.cache-hit != 'true'
+        with:
+          repository: anomalyco/blood
+          ref: 0d07ddcf89721ce27cff19f8a346029fc0f28937
+          path: upstream
+          persist-credentials: false
+          sparse-checkout: |
+            compiler
+            std
+            pkg
+      - name: Install the pinned Blood release and Wasm toolchain
+        if: steps.wasm.outputs.cache-hit != 'true' || steps.lessons.outputs.rebuild == 'true'
+        run: |
+          curl -fLsS --retry 3 https://github.com/anomalyco/blood/releases/download/v0.0.22/blood-0.0.22-linux-x86_64.tar.gz -o blood.tar.gz
+          echo "f2189452575967f00d754e8a9c67dc6a915f9d8e8110b65514dcf52547e20b7b  blood.tar.gz" | sha256sum --check
+          mkdir toolchain
+          tar -xzf blood.tar.gz -C toolchain
+          toolchain/blood --version
+          sudo apt-get update -qq
+          sudo apt-get install -y clang-18 lld-18
+      - name: Build the compiler and evaluation VM
+        if: steps.wasm.outputs.cache-hit != 'true'
+        env:
+          BLOOD_JOBS: 3
+          BLOOD_TOOLCHAIN: local
+          BLOOD_TOOLCHAIN_AUTO: 0
+          BLOOD_CC: ${{ github.workspace }}/compiler/clang
+          BLOOD_WASM_LD: ${{ github.workspace }}/compiler/wasm-ld
+        run: |
+          cp compiler/runner.blood upstream/compiler/drive/tour_runner.blood
+          cd upstream
+          echo 'Workspace { members: ["std", "compiler", "pkg/**"] }' > workspace.blood
+          ../toolchain/blood build blood.drive.tour_main --dev --target wasm32-wasip1 -o ../blood.wasm
+          ls -lh ../blood.wasm
+      - uses: actions/cache/save@v4
+        if: steps.wasm.outputs.cache-hit != 'true'
+        with:
+          path: blood.wasm
+          key: blood-22-${{ hashFiles('compiler/clang', 'compiler/wasm-ld', 'compiler/runner.blood') }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-compiler
+          path: blood.wasm
+          if-no-files-found: error
+          retention-days: 7
+      - name: Refresh compiled examples
+        if: steps.lessons.outputs.rebuild == 'true'
+        env:
+          BLOOD_BIN: ${{ github.workspace }}/toolchain/blood
+          BLOOD_CC: /usr/bin/clang-18
+          BLOOD_WASM_LD: /usr/bin/wasm-ld-18
+          BLOOD_TOOLCHAIN: local
+          BLOOD_TOOLCHAIN_AUTO: 0
+        run: bun run wasm
+      - name: Run edited lessons, tests and invalid programs
+        run: bun run build
+      - name: Test the offline HTML in Chrome
+        run: bun tools/browser.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blood-tour
+          path: .build/site/
+          retention-days: 7
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: .build/site/
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: compiler
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
