@@ -1,40 +1,19 @@
 import { home, playground, chapters, pages, bySlug } from './guide.js'
 import { execute } from './runner.js'
+import { esc, color } from './highlight.js'
 
 const $ = (s) => document.querySelector(s)
 const searchable = [home, playground, ...pages]
-const esc = (s) =>
-  String(s)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-const fmt = (s) =>
-  esc(s).replace(/`([^`]+)`|\[([^\]]+)\]\(((?:#|https:\/\/)[^)]+)\)/g, (_, code, label, href) =>
-    code ? '<code>' + code + '</code>' : '<a href="' + href + '">' + label + '</a>',
+function fmt(s) {
+  return s.replace(
+    /`([^`]+)`|\[([^\]]+)\]\(((?:#|https:\/\/)[^)]+)\)|[<>&"]/g,
+    (raw, code, label, href) => {
+      if (code)
+        return '<code>' + color(code, code.startsWith('blood ') ? 'shell' : 'blood') + '</code>'
+      if (href) return '<a href="' + esc(href) + '">' + esc(label) + '</a>'
+      return esc(raw)
+    },
   )
-
-function color(s) {
-  let out = '',
-    pos = 0
-  for (let m of s.matchAll(
-    /\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|\b(?:priv|pub|fn|let|if|else|is|namespace|needs|fails|fail|match|mut|move|for|while|in|return|struct|enum|test|assert|provide|true|false|fork|scope|try|catch|break|continue|u64|i64|bool|str|f64|[A-Z]\w*|\d+)\b/g,
-  )) {
-    const t = m[0],
-      c =
-        t[0] === '/'
-          ? 'comment'
-          : t[0] === '"'
-            ? 'str'
-            : /^\d/.test(t)
-              ? 'num'
-              : /^([A-Z]|u64|i64|bool|str|f64)/.test(t)
-                ? 'ty'
-                : 'kw'
-    out += esc(s.slice(pos, m.index)) + '<span class="' + c + '">' + esc(t) + '</span>'
-    pos = m.index + t.length
-  }
-  return out + esc(s.slice(pos))
 }
 const bundled = new Set(pages.filter((page) => page.code).map((page) => page.code))
 const engine = (code) => (bundled.has(code) ? 'WebAssembly' : 'Blood VM')
@@ -175,12 +154,12 @@ function openPlayground(slug) {
   editor(draft, true)
 }
 
-function snippet(lines) {
+function snippet({ language, lines }) {
   return (
-    '<div class="snippet"><pre class="' +
-    (lines.some((l) => l.length > 58) ? 'long' : '') +
+    '<div class="snippet"><pre data-language="' +
+    language +
     '">' +
-    esc(lines.join('\n')) +
+    color(lines.join('\n'), language) +
     '</pre><button class="copy">Copy</button></div>'
   )
 }
@@ -391,7 +370,7 @@ function guidePage(p) {
         '<section><h2>' +
         h +
         '</h2>' +
-        items.map((t) => (Array.isArray(t) ? snippet(t) : '<p>' + fmt(t) + '</p>')).join('') +
+        items.map((t) => (typeof t !== 'string' ? snippet(t) : '<p>' + fmt(t) + '</p>')).join('') +
         '</section>',
     )
     .join('')

@@ -23,6 +23,17 @@ try {
     await cold.click('[data-mode=run]')
     await cold.waitForSelector('[data-mode=run]:enabled')
     assert.equal(await cold.innerText('.output pre'), 'Hello, world!')
+    const probe = 'namespace tour\nlet text = \"<em> \\\"& \\n\" // test'
+    await cold.fill('textarea', probe)
+    assert.equal(await cold.textContent('.edit pre'), probe)
+    await cold.goto('https://tour.test/#installation')
+    const command = cold.locator('.snippet pre').first()
+    assert.equal(await command.textContent(), 'blood --version')
+    assert.ok(
+      await command.evaluate(
+        (el) => new Set([...el.children].map((s) => getComputedStyle(s).color)).size > 1,
+      ),
+    )
     await cold.close()
   }
 

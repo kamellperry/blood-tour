@@ -8,29 +8,36 @@ export const setup = {
       [
         'Choose a toolchain',
         'This book uses Blood 0.0.22. Blood is in pre-alpha, so a newer release can change syntax. If you already have Blood, check your version before installing another copy.',
-        ['blood --version'],
+        { language: 'shell', lines: ['blood --version'] },
         'On Apple Silicon, use macOS 15 or later with the Xcode Command Line Tools. On Linux, you need Clang 16 or later and glibc 2.27 or later. Check the [supported processors and release archives](https://github.com/anomalyco/blood/releases/tag/v0.0.22) for your machine.',
         'On Windows 10 or 11, follow the [Windows instructions](https://github.com/anomalyco/blood/blob/v0.0.22/docs/windows-bootstrap.md). Native Windows support is experimental.',
       ],
       [
         'Install on macOS or Linux',
         'Download the installer into an empty folder. Read the script before running it.',
-        [
-          'curl -fL https://raw.githubusercontent.com/anomalyco/blood/v0.0.22/tools/install/install.sh -o install.sh',
-          'less install.sh',
-        ],
+        {
+          language: 'shell',
+          lines: [
+            'curl -fL -o install.sh \\',
+            '  https://raw.githubusercontent.com/anomalyco/blood/v0.0.22/tools/install/install.sh',
+            'less install.sh',
+          ],
+        },
         'Press `q` to leave the viewer. The installer puts the compiler and its standard library under `~/.blood`. Add the executable directory to the current shell’s search path.',
-        [
-          'sh install.sh --version 0.0.22',
-          'export PATH="$HOME/.blood/bin:$PATH"',
-          'blood --version',
-        ],
+        {
+          language: 'shell',
+          lines: [
+            'sh install.sh --version 0.0.22',
+            'export PATH="$HOME/.blood/bin:$PATH"',
+            'blood --version',
+          ],
+        },
         'Look for `blood 0.0.22`. If a new terminal can’t find the command, add the `export` line to your shell’s startup file, such as `~/.zshrc` for Zsh.',
       ],
       [
         'Create a package',
         'In a directory where you keep projects, choose a location with no existing `tour` folder.',
-        ['blood new tour', 'cd tour', 'blood test', 'blood run'],
+        { language: 'shell', lines: ['blood new tour', 'cd tour', 'blood test', 'blood run'] },
         'One test should pass. The program prints `hello from tour`. Open `package.blood` to find the entry point, `tour.main`. Then open `main.blood` and find the function named `main` under `namespace tour`.',
         'Change the string returned by `greet` and save. Run `blood test` again. The old expectation now fails. Decide what the greeting should be, make the function and the test agree, and run `blood check` to check the rest of the package.',
       ],
@@ -45,13 +52,13 @@ export const setup = {
       [
         'Start with a working terminal',
         'Run these commands in the project folder, inside the editor if it has a terminal. If they work in a separate shell only, restart your editor after updating `PATH`.',
-        ['blood --version', 'blood check'],
+        { language: 'shell', lines: ['blood --version', 'blood check'] },
         'The [upstream editor files](https://github.com/anomalyco/blood/tree/v0.0.22/editors) provide syntax highlighting. To follow the steps below, extract the [source archive](https://github.com/anomalyco/blood/archive/refs/tags/v0.0.22.zip) somewhere outside your project. Open the extracted folder that contains `editors` and `compiler`. All paths below start there.',
       ],
       [
         'VS Code and Cursor',
         'The [TextMate extension](https://github.com/anomalyco/blood/tree/v0.0.22/editors/textmate) handles highlighting, brackets, and comments. With [Bun](https://bun.sh/) installed, run these commands from the extracted folder to build an extension file (VSIX).',
-        ['cd editors/textmate', 'bun x @vscode/vsce package'],
+        { language: 'shell', lines: ['cd editors/textmate', 'bun x @vscode/vsce package'] },
         'In the editor’s Extensions menu, choose Install from VSIX and select the generated file. Reopen `main.blood` and check that the language mode says Blood.',
       ],
       [
@@ -62,7 +69,7 @@ export const setup = {
       [
         'Neovim',
         'Add this filetype rule to `init.lua`. Reopen `main.blood` and use `:set filetype?` to confirm that Neovim reports `blood`.',
-        ['vim.filetype.add({ extension = { blood = "blood" } })'],
+        { language: 'lua', lines: ['vim.filetype.add({ extension = { blood = "blood" } })'] },
         'Use the [Neovim setup guide](https://github.com/anomalyco/blood/tree/v0.0.22/editors/nvim) to register the Tree-sitter parser.',
       ],
       [
@@ -81,26 +88,32 @@ export const setup = {
         'Give the agent the right version',
         'Open the package root in your coding tool. A project created by `blood new` includes `AGENTS.md`. If your tool doesn’t read it automatically, point it there. Link the [Blood skill for 0.0.22](https://github.com/anomalyco/blood/blob/v0.0.22/skills/blood/SKILL.md) or use the installed copy at `~/.blood/toolchains/v0.0.22/share/skill/SKILL.md` on macOS or Linux.',
         'Try a read-only request first. In the project from [installation](#installation), the result should mention `tour.greet` and the test named `greets`.',
-        [
-          'Read AGENTS.md and the Blood skill for my installed version.',
-          'Run blood --version and blood show --sig tour.greet.',
-          'Explain who calls greet and what its test checks.',
-          'Leave my files unchanged.',
-        ],
+        {
+          language: 'text',
+          lines: [
+            'Read AGENTS.md and the Blood skill for my installed version.',
+            'Run blood --version and blood show --sig tour.greet.',
+            'Explain who calls greet and what its test checks.',
+            'Leave my files unchanged.',
+          ],
+        },
       ],
       [
         'Ask the compiler a narrow question',
         'If the agent proposes a library call you don’t recognize, ask it to quote the signature from the installed toolchain. The first command lists definitions in your file. The second shows one library function. The third explains ownership rules.',
-        [
-          'blood map --outline main.blood',
-          'blood show --sig std.text.join',
-          'blood guide ownership',
-        ],
+        {
+          language: 'shell',
+          lines: [
+            'blood map --outline main.blood',
+            'blood show --sig std.text.join',
+            'blood guide ownership',
+          ],
+        },
       ],
       [
         'Keep the exercise yours',
         'For a hint, paste the diagnostic and ask the agent to explain the first error without writing a solution. For a code change, ask it to run the relevant tests and show the diff. A passing test can miss code it never calls, so finish with a package check.',
-        ['blood test', 'blood check', 'blood lint'],
+        { language: 'shell', lines: ['blood test', 'blood check', 'blood lint'] },
       ],
     ],
   },
@@ -116,18 +129,24 @@ export const concepts = {
       [
         'Reading a value',
         'A value has an owner responsible for it. The owner can lend access to a function for the duration of a call. A plain parameter is a read borrow. The caller keeps the queue, and the function can inspect its contents.',
-        ['priv fn count(queue: Vec<str>) -> u64 { queue.len() }', 'let n = count(songs)'],
+        {
+          language: 'blood',
+          lines: ['priv fn count(queue: Vec<str>) -> u64 { queue.len() }', 'let n = count(songs)'],
+        },
       ],
       [
         'Changing a value',
         'Appending a song needs exclusive access. The function declares `mut` and the caller agrees by writing it too. Other code can’t keep using a borrowed view into the queue while the queue changes. Growing a vector could move its contents.',
-        ['priv fn add(mut queue: Vec<str>) { queue.push("Orbit") }', 'add(mut songs)'],
+        {
+          language: 'blood',
+          lines: ['priv fn add(mut queue: Vec<str>) { queue.push("Orbit") }', 'add(mut songs)'],
+        },
         'When `add` returns, the caller can read the updated queue.',
       ],
       [
         'Giving a value away',
         'If the archive should own the queue, use `move`. Imagine that `archive` takes a `move queue: Vec<str>` parameter. The second line below is a deliberate error.',
-        ['archive(move songs)', 'let n = count(songs)'],
+        { language: 'blood', lines: ['archive(move songs)', 'let n = count(songs)'] },
         'Once the queue moves, the old name can no longer supply it. Count first, lend it to the archive instead, or make a separate copy if you actually need two queues. The compiler checks this at the call site.',
       ],
       [
@@ -144,11 +163,14 @@ export const concepts = {
     sections: [
       [
         'What must the caller supply?',
-        [
-          'priv fn playlist() -> str needs { std.sys.Fs } {',
-          '    std.sys.Fs.read_text("list.txt") ?? "empty"',
-          '}',
-        ],
+        {
+          language: 'blood',
+          lines: [
+            'priv fn playlist() -> str needs { std.sys.Fs } {',
+            '    std.sys.Fs.read_text("list.txt") ?? "empty"',
+            '}',
+          ],
+        },
         '`needs` lists services this function expects its caller to provide. The caller could supply a filesystem backed by memory. The function asks for an operation, so it doesn’t have to choose the device.',
       ],
       [
@@ -179,7 +201,7 @@ export const concepts = {
       [
         'What to check locally',
         'The browser’s task service runs sequentially. Use a local project to experiment with timing and cancellation. The concurrency guide includes the task services and the rules for leaving a scope.',
-        ['blood guide concurrency'],
+        { language: 'shell', lines: ['blood guide concurrency'] },
       ],
     ],
   },
@@ -218,87 +240,108 @@ export const refs = [
       [
         'Names and values',
         'A colon introduces a type. An equals sign supplies a value. Types can often be inferred.',
-        [
-          'let name: str = "Orion"',
-          'let count: u64 = 7',
-          'let offset: i64 = -2',
-          'let ready: bool = count > 0',
-          'count += 1',
-          '// This is a comment',
-        ],
+        {
+          language: 'blood',
+          lines: [
+            'let name: str = "Orion"',
+            'let count: u64 = 7',
+            'let offset: i64 = -2',
+            'let ready: bool = count > 0',
+            'count += 1',
+            '// This is a comment',
+          ],
+        },
         'Use `u64` for nonnegative counts, `i64` for signed arithmetic, and `f64` for floating point. Subtracting one from unsigned zero is an error in checked arithmetic. Check that an `i64` is nonnegative before converting it with `.to_u64()`. The conversion turns `-1` into the largest unsigned value. [Try a stock count](#variables-and-numbers).',
       ],
       [
         'Text',
         'Use double quotes for a string, a dollar sign for a name, braces for an expression and two dollar signs for a literal dollar.',
-        [
-          'let tag = "$name has $count songs"',
-          'let next = "Next: ${count + 1}\\n"',
-          'let label = "Price: $$5"',
-          'label.push(" today")',
-        ],
+        {
+          language: 'blood',
+          lines: [
+            'let tag = "$name has $count songs"',
+            'let next = "Next: ${count + 1}\\n"',
+            'let label = "Price: $$5"',
+            'label.push(" today")',
+          ],
+        },
         '`\\n` starts a new line. `.len()` counts UTF-8 bytes. Use `.chars()` to iterate Unicode scalar values. [Compare the two counts](#name-the-unit-you-count).',
       ],
       [
         'Functions and branches',
-        [
-          'priv fn sign(n: i64) -> str {',
-          '    if n < 0 { "negative" } else { "nonnegative" }',
-          '}',
-        ],
+        {
+          language: 'blood',
+          lines: [
+            'priv fn sign(n: i64) -> str {',
+            '    if n < 0 { "negative" } else { "nonnegative" }',
+            '}',
+          ],
+        },
         'The final expression supplies the result. An early `return` exits immediately. Use `==` for equality, `!=` for inequality, `&&` for both and `||` for either. [Use a condition](#choices-with-if).',
       ],
       [
         'Repetition',
-        [
-          'for i in 0..3 {}  // 0, 1, 2',
-          'for i in 1..=3 {}  // 1, 2, 3',
-          'while count > 0 { count -= 1 }',
-        ],
+        {
+          language: 'blood',
+          lines: [
+            'for i in 0..3 {}  // 0, 1, 2',
+            'for i in 1..=3 {}  // 1, 2, 3',
+            'while count > 0 { count -= 1 }',
+          ],
+        },
         'The right end of `..` is excluded. `..=` includes it. `break` stops the loop. `continue` skips to the next pass. [Compare ranges](#counting-with-ranges).',
       ],
       [
         'Collections',
-        [
-          'let names: Vec<str> = []',
-          'names.push("Blue")',
-          'let first = names.get_view(0)',
-          'if first is .Some(title) {',
-          '    assert title == "Blue"',
-          '}',
-        ],
+        {
+          language: 'blood',
+          lines: [
+            'let names: Vec<str> = []',
+            'names.push("Blue")',
+            'let first = names.get_view(0)',
+            'if first is .Some(title) {',
+            '    assert title == "Blue"',
+            '}',
+          ],
+        },
         'Indexing starts at zero. `names[i]` traps outside the vector. `get_view` returns a borrowed value when present. `get_cloned` gives an independent copy. `Map<K,V>.lookup` returns an option. [Handle a missing item](#looking-up-an-item).',
       ],
       [
         'Reading a signature',
-        ['pub fn f(x: T) -> U needs { S } fails { E }'],
+        { language: 'blood', lines: ['pub fn f(x: T) -> U needs { S } fails { E }'] },
         'Read this schematic signature left to right. The exported function borrows a T, returns a U, uses service S and may fail with E. `mut x` lends write access. `move x` transfers ownership. `?` propagates a failure and `??` chooses a fallback. [Read a service declaration](#effects).',
       ],
       [
         'Catching a failure',
         'In [Propagating a failure](#where-to-handle-failure), replace the line that sets `sound` with this expression.',
-        [
-          'let sound = try { volume(12)? } catch {',
-          '    TooLoud { level } => "Cannot play at $level"',
-          '}',
-        ],
+        {
+          language: 'blood',
+          lines: [
+            'let sound = try { volume(12)? } catch {',
+            '    TooLoud { level } => "Cannot play at $level"',
+            '}',
+          ],
+        },
         'The `?` sends the failure to the surrounding `catch`. Matching `TooLoud` gives you the rejected level, so the message can say which setting failed. Change `12` to `8` and the string comes straight from `volume`.',
       ],
       [
         'Function contracts',
         'A volume control that turns the sound down by one needs a positive starting value. `requires` states what the caller must supply. `ensures` names the result and checks a promise about it when the function returns successfully.',
-        [
-          'namespace tour',
-          '',
-          'priv fn quieter(volume: u8) -> u8',
-          '    requires volume > 0',
-          '    ensures { result => result < volume }',
-          '{',
-          '    volume - 1',
-          '}',
-          '',
-          'pub fn main() -> u8 { quieter(10) }',
-        ],
+        {
+          language: 'blood',
+          lines: [
+            'namespace tour',
+            '',
+            'priv fn quieter(volume: u8) -> u8',
+            '    requires volume > 0',
+            '    ensures { result => result < volume }',
+            '{',
+            '    volume - 1',
+            '}',
+            '',
+            'pub fn main() -> u8 { quieter(10) }',
+          ],
+        },
         'Paste this program into the [playground](#playground). You should see `9`. Change `10` to `0`. Blood can prove that this call breaks the contract before it runs. Other violations can trap at runtime. For input you expect might be invalid, [return a failure](#where-to-handle-failure) so the caller can respond.',
       ],
       [
@@ -315,25 +358,31 @@ export const refs = [
     sections: [
       [
         'Edit and verify',
-        [
-          'blood run',
-          'blood test',
-          'blood test -k "duration"',
-          'blood check',
-          'blood lint',
-          'blood build',
-        ],
+        {
+          language: 'shell',
+          lines: [
+            'blood run',
+            'blood test',
+            'blood test -k "duration"',
+            'blood check',
+            'blood lint',
+            'blood build',
+          ],
+        },
         'A filtered test run with no matches exits with code 2. If the summary says cached, Blood reused a previous verdict. Check still matters because a test may never reach your entry point.',
       ],
       [
         'Explore a package',
-        [
-          'blood map --outline main.blood',
-          'blood show --sig std.text.join',
-          'blood show --callers tour.main',
-          'blood guide list',
-          'blood guide std',
-        ],
+        {
+          language: 'shell',
+          lines: [
+            'blood map --outline main.blood',
+            'blood show --sig std.text.join',
+            'blood show --callers tour.main',
+            'blood guide list',
+            'blood guide std',
+          ],
+        },
         'A name like `tour.main` is a fully qualified path. Use the name after `namespace` plus the function name. An entry point may have no code callers.',
       ],
       [
@@ -346,7 +395,10 @@ export const refs = [
       [
         'Package boundaries',
         'When splitting a file, keep the same namespace for related definitions. Reserve `pub` for the surface you intend to expose. A workspace groups packages with `workspace.blood`. Each package still owns its manifest.',
-        ['blood guide packages', 'blood pkg --help', 'blood toolchain list'],
+        {
+          language: 'shell',
+          lines: ['blood guide packages', 'blood pkg --help', 'blood toolchain list'],
+        },
       ],
     ],
     slug: 'tools-and-diagnostics',
