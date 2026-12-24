@@ -20,7 +20,8 @@ const library = await Promise.all(
 )
 const wasm = gzipSync(await readFile(process.argv[2] || 'blood.wasm'), { level: 9 })
 const digest = createHash('sha256').update(wasm).digest('hex').slice(0, 16)
-const filename = 'blood-' + digest + '.wasm.gz'
+// Keep the compressed bytes intact on hosts that infer Content-Encoding from .gz.
+const filename = 'blood-' + digest + '.bin'
 await mkdir('.build/site', { recursive: true })
 await Bun.write('.build/site/' + filename, wasm)
 

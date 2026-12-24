@@ -289,9 +289,13 @@ function render() {
       )
       .join('')
   let body = p.code ? lesson() : i === 0 ? lab() + text() : text()
-  if (i === 2)
-    body +=
-      '<div class="links"><a href="https://github.com/anomalyco/blood#get-started">Install Blood</a></div>'
+  if (p === running) {
+    const download = location.protocol === 'file:'
+      ? ''
+      : '<a href="./offline.html" download="A Tour of Blood.html">Download the offline tour</a>'
+    body += '<div class="links">' + download +
+      '<a href="https://github.com/anomalyco/blood#get-started">Install Blood</a></div>'
+  }
   if (i === 1)
     body +=
       '<div class="links"><a href="https://github.com/anomalyco/blood#get-started">Install Blood</a><a href="https://github.com/shardmods/zed-blood">Zed extension</a></div>'

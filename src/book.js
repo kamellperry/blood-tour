@@ -207,7 +207,7 @@ export const running = {
     ],
     [
       'Your edits and tests',
-      'Change the code and press Run. Blood checks your edits in a browser worker. The first run downloads the compiler. Test runs the test blocks instead of main. Try changing an assertion to see where it fails. Reset brings back the original, and Undo reset restores your edit.',
+      'Change the code and press Run. Blood checks your edits in a browser worker. The first edit you run loads the compiler. The offline edition includes it in the HTML file. Test runs the test blocks instead of main. Try changing an assertion to see where it fails. Reset brings back the original, and Undo reset restores your edit.',
     ],
     [
       'What runs here',
