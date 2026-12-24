@@ -1,7 +1,7 @@
 namespace std;
-pub trait Copy {}
-pub trait Clone {}
-pub trait Discard {}
+@prelude pub trait Copy {}
+@prelude pub trait Clone {}
+@prelude pub trait Discard {}
 pub trait Iter<T: ?Discard> { fn next(mut s: Self) -> std.Option<T> }
 pub fn std.buf.new<T: ?Discard>() -> buf<T> = @intrinsic("buf_new");
 pub fn std.buf.push<T: ?Discard>(mut b: buf<T>, move x: T) = @intrinsic("buf_push");
@@ -93,3 +93,67 @@ pub fn std.Vec.filter<T: std.Clone>(v: std.Vec<T>, keep: (T) -> bool) -> std.Vec
 }
 
 pub fn std.Option.is_some<T>(v: Option<T>) -> bool { v is .Some(_) }
+pub fn std.iter.inclusive_bound<T>(move end: T) -> T { end }
+
+@prelude pub struct NotFound {}
+pub struct Malformed { at: u64 }
+pub struct Overflow {}
+
+pub fn std.num.min(a: u64, b: u64) -> u64 { if a < b { a } else { b } }
+pub fn std.num.max(a: u64, b: u64) -> u64 { if a > b { a } else { b } }
+pub fn std.num.clamp(n: u64, lo: u64, hi: u64) -> u64 {
+    std.num.max(lo, std.num.min(n, hi))
+}
+
+pub fn std.num.parse_u64(s: str) -> u64 fails { std.Malformed, std.Overflow } {
+    if s.len == 0 { fail Malformed { at: 0 } }
+    let value: u64 = 0
+    for i in 0..s.len {
+        let c = s.byte(i)
+        if c < '0' || c > '9' { fail Malformed { at: i } }
+        let digit = c.to_u64() - 48
+        if value > (18446744073709551615u64 - digit) / 10 { fail Overflow {} }
+        value = value * 10 + digit
+    }
+    value
+}
+
+priv fn space(c: u8) -> bool { c == ' ' || (c >= 9 && c <= 13) }
+pub fn std.text.trim(s: str) -> str {
+    let first: u64 = 0
+    let end = s.len
+    while first < end && space(s.byte(first)) { first += 1 }
+    while end > first && space(s.byte(end - 1)) { end -= 1 }
+    s[first..end].clone()
+}
+
+pub struct std.text.Chars { s: view str, at: u64 }
+pub fn std.text.chars(s: view str) -> std.text.Chars { std.text.Chars { s, at: 0 } }
+impl std.Iter<u32> for std.text.Chars {
+    fn next(mut it: Self) -> Option<u32> {
+        if it.at >= it.s.len { return .None }
+        let b = it.s.byte(it.at).to_u32()
+        it.at += 1
+        let c = if b < 128 { b } else if b < 224 { b & 31 } else if b < 240 { b & 15 } else { b & 7 }
+        while it.at < it.s.len && it.s.byte(it.at) & 192 == 128 {
+            c = c * 64 + (it.s.byte(it.at).to_u32() & 63)
+            it.at += 1
+        }
+        .Some(c)
+    }
+}
+
+@prelude pub struct Map<K, V> { keys: Vec<K>, values: Vec<V> }
+pub fn std.Map.new<K, V>() -> Map<K, V> { Map<K, V> { keys: [], values: [] } }
+pub fn std.Map.insert<V>(mut m: Map<str, V>, move key: str, move value: V) {
+    m.keys.push(move key)
+    m.values.push(move value)
+}
+pub fn std.Map.lookup<V: std.Clone>(m: Map<str, V>, key: str) -> Option<V> {
+    let i = m.keys.len()
+    while i > 0 {
+        i -= 1
+        if m.keys[i] == key { return m.values.get_cloned(i) }
+    }
+    .None
+}

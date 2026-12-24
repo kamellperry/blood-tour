@@ -12,3 +12,16 @@ pub layer Capture: Stdio, Transcript {
     fn write_out(text: str) fails { IoError } { data.push(text) }
     fn output() -> str { data.clone() }
 }
+
+pub service Fs {
+    fn read_text(path: str) -> str fails { IoError }
+    fn write_text(path: str, text: str) fails { IoError }
+}
+pub fn write_text(path: str, text: str) needs { Fs } fails { IoError } {
+    Fs.write_text(path, text)?
+}
+pub layer MemFs: Fs {
+    let files: Map<str, str> = Map.new<str, str>()
+    fn read_text(path: str) -> str fails { IoError } { files.lookup(path) ?? fail IoError {} }
+    fn write_text(path: str, text: str) fails { IoError } { files.insert(path.clone(), text.clone()) }
+}

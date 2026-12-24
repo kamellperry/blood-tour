@@ -13,8 +13,33 @@ priv fn tour_run(input: str) -> str {
     for i in 2..parts.len() {
         libs.push(("lib${i}.blood", parts[i].clone()))
     }
+    if parts[0] == "test" { return tour_tests(parts[1], libs) }
+    tour_eval(parts[1], parts[0], libs)
+}
+
+priv fn tour_tests(source: str, libs: Vec<(str, str)>) -> str {
+    let tree = try { blood.parse(source)? } catch {
+        blood.Rejected { diags } => return tour_rejection(diags)
+    }
+    let report = ""
+    for item in tree.items {
+        if item.kind is blood.SurfaceItemKind.Test { body, params, .. } {
+            if params.len() != 0 { return "error Run parameterized tests with blood test." }
+            let span = tree.exprs[body.index()].span
+            let block = source[span.lo.to_u64()..span.hi.to_u64()]
+            let program = "$source\npub fn tour_test_entry() $block\n"
+            let result = tour_eval(program, "${tree.ns}.tour_test_entry", libs)
+            if !result.starts_with("ok ") { return "error ${item.name}: $result" }
+            report.push("✓ ${item.name}\n")
+        }
+    }
+    if report == "" { return "error No tests found." }
+    "ok $report"
+}
+
+priv fn tour_eval(source: str, entry: str, libs: Vec<(str, str)>) -> str {
     try {
-        let m = blood.check.check_k2_link(libs, parts[1], parts[0])?
+        let m = blood.check.check_k2_link(libs, source, entry)?
         let heap = blood.eval.heap_new()
         let val = blood.eval.run(m, m.entry, [], mut heap, blood.eval.Budget { max_steps: 2000000 })?
         match val {
@@ -31,7 +56,7 @@ priv fn tour_run(input: str) -> str {
         blood.drive.CloseFault.InvalidBir { item, reason } => "error $item: $reason"
         blood.eval.Gap { what } => "error Blood VM: $what"
         blood.eval.Trap { kind, detail, .. } => "error ${compiler.trap_name(kind)} $detail"
-        NotFound { .. } => "error Could not find ${parts[0]}."
+        NotFound { .. } => "error Could not find $entry."
         _ => "error Blood could not compile this program."
     }
 }

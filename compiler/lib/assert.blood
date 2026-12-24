@@ -1,0 +1,2 @@
+namespace std.test;
+pub service Asserts { fn check(site: u64, ok: bool) }
