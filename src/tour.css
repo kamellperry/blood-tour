@@ -743,11 +743,10 @@ figure .snippet + figcaption {
   border-radius: 8px;
 }
 .snippet pre {
-  margin: 0;
+  margin: 0 30px 0 0;
   white-space: pre;
   overflow-x: auto;
   scrollbar-width: thin;
-  padding-right: 34px;
   font: 14px/1.75 var(--mono);
   font-variant-ligatures: none;
   color: var(--ink);
@@ -770,15 +769,11 @@ figure .snippet + figcaption {
 .signature .snippet pre {
   white-space: pre-wrap;
   overflow-wrap: normal;
-  padding-right: 0;
-  margin-right: 34px;
 }
 .signature .ty {
   white-space: nowrap;
 }
 .snippet .copy {
-  background-color: var(--snippet);
-  box-shadow: -5px 0 6px 2px var(--snippet);
   position: absolute;
   top: 10px;
   right: 9px;
@@ -872,7 +867,7 @@ figure .snippet + figcaption {
     right: 3px;
   }
   .snippet pre {
-    padding-right: 36px;
+    margin-right: 36px;
   }
   .bar .copy span:not(:empty) {
     right: auto;
