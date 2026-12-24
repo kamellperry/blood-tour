@@ -26,6 +26,12 @@ export const reference = [
           ['`let other = n`', 'Infer the type from the value on the right.'],
           ['`n += 1`', 'Add one to a local number.'],
           ['`"${n}s"`', '[Insert a value](#strings-and-interpolation) before the letter s.'],
+          ['`"q"`', 'A [string](#strings-and-interpolation) with one letter.'],
+          ["`'q'`", 'The numeric value of the character, 113.'],
+          [
+            '`5u64.to_f64()`',
+            '[Convert](#number-conversions) the whole number 5 to a floating-point number.',
+          ],
           ['`(x, y)`', 'A tuple. Use `pair.0` and `pair.1` or `let (x, y) = pair`.'],
           ['`[u8; 4]`', 'An [array](#arrays-and-slices) containing four bytes.'],
           ['`[u8]`', 'A borrowed slice of bytes.'],
@@ -59,8 +65,8 @@ export const reference = [
           ['`x: T`', '`f(x)`', '[Read](#borrowing-a-queue)'],
           ['`mut x: T`', '`f(mut x)`', 'Exclusive write'],
           ['`move x: T`', '`f(move x)`', '[Take ownership](#moving-a-string)'],
-          ['`x: view T`', '`f(x)`', '[Borrow a view](#borrow-for-a-preview)'],
         ),
+        'On the other side of the arrow, `-> view T` means the result is a [borrowed view](#borrow-for-a-preview). The owner must stay alive and unchanged while you use the result.',
         'A [generic function](#one-function-two-element-types) names the type parameter after the function name. In `fn last<T: std.Clone>` the bound allows the function to clone an item of type T.',
       ],
       [
@@ -71,6 +77,71 @@ export const reference = [
         'A [service](#effects) supplies operations. A [failure](#where-to-handle-failure) leaves the function through `fail` or `?`. Use `??` for a default and `try { … } catch { … }` to handle particular failures. A [defer](#keyboard) schedules cleanup for scope exit.',
         listing('test "double zero" {\n    assert double(0) == 0\n}'),
         'Put the [test](#writing-your-first-test) beside the function or in a sibling test file in the same namespace. Run `blood test` from the package.',
+      ],
+    ],
+  },
+  {
+    slug: 'vec-signatures',
+    title: 'How to read a Vec signature',
+    keywords:
+      'Discard ?Discard generic receiver method T trait contract requires mut move view std.Clone std.Copy parameters argument',
+    intro:
+      'You want to add a name to a list. The example uses one argument, but the library declaration lists two. Where did the other one go?',
+    sections: [
+      [
+        '',
+        listing(
+          `namespace tour
+
+test "append a name" {
+    let names: Vec<str> = []
+    let name = "Sam"
+    names.push(move name)
+    assert names[0] == "Sam"
+}`,
+          'example.blood',
+        ),
+        'This is a complete test. Paste it into a [blank playground](#playground/blank) and choose **Test**. Now compare the call with the declaration of [Vec.push](#vec-methods/push).',
+        listing(vectors.find((m) => m.name === 'push').signature),
+      ],
+      [
+        'Match each name to a value',
+        'The first parameter, `mut v`, is the list being changed. In a method call it goes before the dot. The second, `move x`, is the item being added. That goes inside the parentheses. Write either of the lines below in place of the call in the test.',
+        listing('names.push(move name)'),
+        listing('std.Vec.push(mut names, move name)'),
+        'Both calls transfer the string into the vector. Try adding `assert name == "Sam"` after the call. Blood reports that you used a value after moving it. If you need both strings, use `names.push(name.clone())` and run the test again.',
+      ],
+      [
+        'What does T stand for?',
+        'Look at the type of `names`. It’s a vector of strings, so read `T` as `str` everywhere in this call. For a vector of numbers, the very same function could take a `u64`. This is a [generic function](#one-function-two-element-types).',
+        'The question mark in `T: ?Discard` relaxes a rule. Ordinarily a function written with `<T>` expects a type that can be dropped when it goes out of scope. This function also accepts a type that has to be handled explicitly, such as an open file descriptor. You can push one into a vector, but you still owe it a close.',
+      ],
+      [
+        'Other marks you’ll see',
+        table(
+          ['In a signature', 'At the call site'],
+          [
+            '`T: std.Clone`',
+            'The function can make an owned [clone](#moving-a-string) of an item.',
+          ],
+          [
+            '`T: std.Copy`',
+            'The function can copy the value just by assigning it. This works for ordinary integers.',
+          ],
+          [
+            '`-> Option<view T>`',
+            'A successful [lookup](#vec-methods/get_view) lends you an item. Finish using it before changing the list.',
+          ],
+          [
+            '`fails { std.NotFound }`',
+            'Handle the missing item or [pass the failure on](#where-to-handle-failure) with `?`.',
+          ],
+          [
+            '`requires`',
+            'Check the following condition before calling. For [copy_within](#vec-methods/copy_within), both regions must fit in the vector.',
+          ],
+        ),
+        'To look up another type, use [blood map and blood show](#tools-and-diagnostics) in your package.',
       ],
     ],
   },
@@ -86,12 +157,13 @@ export const reference = [
     slug: 'tools-and-diagnostics',
     title: 'Tools and diagnostics',
     keywords:
-      'error debugging compile compiler lint check cli commands toolchain version blood test failing test syntax hints',
+      'error debugging compile compiler lint check cli commands toolchain version blood test failing test syntax hints map show find standard library api stdlib docs',
     intro:
       'Start with the first error. Later messages often describe consequences of that one mistake. After each change, repeat the command that reported it.',
     sections: [
       [
         'Choose a command',
+        'Open a terminal in the folder containing `package.blood` or `workspace.blood`. The project commands below need that starting point. You can check the version and read `blood guide` topics from anywhere.',
         table(
           ['Command', 'What it tells you'],
           ['`blood --version`', 'Which compiler and standard library you’re using.'],
@@ -107,11 +179,26 @@ export const reference = [
       ],
       [
         'Find an operation',
+        'Suppose you have a vector and want to add an item. Run these commands inside a package such as [timer](#your-first-project). Without a project, `blood map` and `blood show` will tell you they couldn’t find a workspace or package.',
         shell(
           "blood map 'std.Vec.*' --sig --docs\nblood show std.Vec.push --sig\nblood show std.Vec.push",
         ),
         'The quotes keep your shell from expanding the asterisk. Map lists matching names. Show narrows the result to one definition. Use `--callers` instead of `--sig` to find places that call it.',
-        'For the public vector functions in this release, [browse the examples](#vec-methods). You can use the same commands for other types such as `std.Map` and services such as `std.sys.Clock`.',
+        'For the public vector functions in this release, [browse the examples](#vec-methods). For other operations, start with the name on the left below. Use an asterisk to see what else belongs to that group.',
+        shell("blood map 'std.text.*' --sig\nblood show std.text.split --sig --docs"),
+        table(
+          ['Name to look up', 'What it does'],
+          ['`std.text.split`', 'Break a [string into fields](#split-text) at a separator.'],
+          [
+            '`std.num.parse_u64`',
+            'Read an [unsigned integer](#choose-who-sets-the-default) from text.',
+          ],
+          ['`std.Vec.push`', 'Add [one item](#vec-methods/push) to a vector.'],
+          ['`std.Map.insert`', 'Store a [value under a key](#look-up-a-value-by-name).'],
+          ['`std.sys.Fs.read_text`', 'Read a [file](#files) as UTF-8.'],
+          ['`std.sys.Stdio.write_out`', 'Send a [string to standard output](#hello-blood).'],
+          ['`std.sys.Clock.now`', 'Read the [clock](#clock).'],
+        ),
       ],
       [
         'Read a diagnostic',
@@ -166,7 +253,7 @@ export const reference = [
       [
         'Editing and saving',
         'Choose **Run** to call `main`. You can also press Command-Enter or Ctrl-Enter in the editor. **Test** appears when there’s a named test in the file and runs those tests separately.',
-        'Each editor keeps its own draft in this browser when storage is available. **Open in playground** makes a separate copy. **Reset** restores the example, or the current lesson text for a playground copy. You can undo a reset before you edit again.',
+        'Each editor keeps its own draft in this browser when storage is available. **Open in playground** makes a separate copy. Edits to that copy stay separate from your chapter. **Reset** restores the original example. You can undo a reset before you edit again.',
         'Use **Download** in the playground to save `main.blood`. Clearing site data can erase drafts. If you run the file locally, match the namespace to your package entry.',
       ],
       [
@@ -180,7 +267,7 @@ export const reference = [
         'When to install Blood',
         'The browser takes one source file up to 64 KiB and uses a small selection of standard library functions. Short programs can print text, work with collections, provide an in-memory filesystem and run simple tests. Tasks run sequentially. A step limit stops long-running code.',
         'A test in this editor needs to handle failures explicitly. Named tests without parameters work here. For example, use `let result = try checked(5)` and then match the result. Locally, `blood test` can also infer the failures a test propagates.',
-        'Use the [local compiler](#installation) for multiple files, the full library, parameterized tests, command-line arguments, terminal input, real files, clocks or network access. If a standard function appears to be missing, check its signature locally before changing your program.',
+        'Use the [local compiler](#installation) for multiple files, the full library, printing floating-point values, parameterized tests, command-line arguments, terminal input, real files, clocks or network access. If a standard function appears to be missing, check its signature locally before changing your program.',
       ],
     ],
   },
@@ -241,6 +328,7 @@ export const methodPages = vectors.map((method) => ({
   title: 'Vec.' + method.name,
   intro: method.description,
   method,
+  aliases: method.name === 'push' ? ['append'] : [],
   keywords: method.name === 'push' ? 'append to a vector add one item array' : method.group,
   ...(method.browser ? { code: 'namespace tour\n\n' + method.source + '\n', testOnly: true } : {}),
 }))

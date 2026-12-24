@@ -106,7 +106,7 @@ priv fn describe(state: State) -> str {
       ['', editor],
       [
         'One value, one case',
-        'A struct keeps all its fields at once. An enum holds one of several possible cases, called variants. Only two cases here carry a number. There’s nowhere to put a pause flag on a finished timer.',
+        'A struct keeps all its fields at once. An enum holds one of several possible cases, called variants. Only two cases here carry a number. If we used two flags, one for paused and one for done, we’d have to decide what to display when both were true. A single value of `State` can’t be both paused and done.',
         'In `main` the call supplies the number 12. The compiler knows that `describe` expects a State, so the shorter spelling `.Paused(12)` is enough. If the surrounding code doesn’t tell Blood the type, use `State.Paused(12)`.',
         'Change the argument to `.Done`. There are no parentheses because this case carries nothing. Try giving it a number to see how the compiler enforces that rule.',
       ],
@@ -125,7 +125,7 @@ priv fn describe(state: State) -> str {
     keywords:
       'append to a vector add item array list push length insert Vec grow iterate remove pop',
     intro:
-      'To append one item to a vector, call `times.push(45)`. The new item goes after the existing ones. The vector keeps its order and its length increases by one.',
+      'A vector is an ordered list that can grow. Here `times` starts with two durations, 10 and 20 seconds. Calling `times.push(45)` adds a third. Run the program to see the new length and the order of the items.',
     code: program(`let times: Vec<u64> = [10, 20]
 times.push(45)
 std.sys.Stdio.write_out("Count: \${times.len()}\\n")?
@@ -137,15 +137,15 @@ for seconds in times {
       ['', editor],
       [
         'Why write the type?',
-        'A vector is a list that can grow. The type between angle brackets tells you what every position holds. Here each item is a whole number of seconds. Try appending `"45"`. It looks like a number on screen, but the quotes make it a string and the call won’t compile.',
-        'Replace the first line inside `main` with the line below. Run it again. The loop now visits only the item you pushed. The annotation is especially useful when there’s no first item to infer the type from.',
+        'In `Vec<u64>`, the part between angle brackets tells Blood what kind of value the vector holds. Every item must be a `u64`. Change `push(45)` to `push("45")` and run the program. The quotes turn the number into a string. The compiler points to the mismatch before the program can run.',
+        'Remove the quotes again. Now replace the first line inside `main` with the line below. The brackets are empty, so there’s no first item to tell you what the list will hold. The type still tells you. This time the loop visits just the 45 you pushed.',
         listing('let times: Vec<u64> = []'),
       ],
       [
         'Read and change one item',
-        'Restore the original example. Insert the next two lines immediately after the call to `push`.',
+        'Choose **Reset**. Each item has a position called an index. Counting starts at zero, so the three items are at indices 0, 1 and 2. Insert these lines just after `times.push(45)`.',
         listing('times[0] = 15\nlet last = times[times.len() - 1]'),
-        'The loop now prints 15 first. The variable `last` holds 45. Replacing an existing item leaves the length alone. Writing to index 3 would be out of bounds, even if your intent was to add a fourth item.',
+        'The first line replaces 10 with 15. The length stays at 3, so the second line reads index 2 and stores 45 in `last`. To see it, add `assert last == 45` below the new lines and run the program. To add a fourth item, use `push` again. There’s no item at index 3 to replace yet.',
         'That expression for the last index assumes the list isn’t empty. If you don’t know whether a position exists, [ask the vector](#looking-up-an-item) before you use it.',
         'Use [pop](#vec-methods/pop) to remove the last item, [find](#vec-methods/find) to search by a condition, or [append_move](#vec-methods/append_move) to add a second vector. The [Vec reference](#vec-methods) lists the rest.',
       ],
@@ -178,6 +178,49 @@ std.sys.Stdio.write_out("$text\\n")?`),
         'Replace the match and the write with this block. If the vector is empty there’s no output. The name inside the pattern only exists where it’s safe to use it.',
         listing('if result is .Some(n) {\n    std.sys.Stdio.write_out("First time: ${n}s\\n")?\n}'),
         'If you really do want to treat absence as zero, `let seconds = result ?? 0` gives you a plain number. Use that shortcut only when the caller can afford to lose the distinction.',
+      ],
+    ],
+  },
+  {
+    slug: 'split-text',
+    title: 'Split text into lines and fields',
+    keywords:
+      'lines str.lines split str.split string parse read text file newline fields format contains starts_with ends_with trim join delimiter separator',
+    intro:
+      'A timer can save named presets as plain text. Put one preset on each line, with an equals sign between the name and the number. What should happen if someone leaves out the equals sign?',
+    code: program(
+      `let text = "short=30\\nlong=60\\n"
+for line in text.lines() {
+    let fields = line.split("=")
+    if fields.len() == 2 {
+        let name = fields[0].trim()
+        let seconds = fields[1].trim()
+        std.sys.Stdio.write_out("$name: \${seconds}s\\n")?
+    } else {
+        std.sys.Stdio.write_out("Bad line: $line\\n")?
+    }
+}`,
+      '',
+      `test "a trailing newline ends the last line" {
+    let lines = "one\\ntwo\\n".lines()
+    assert lines.len() == 2
+    assert lines[1] == "two"
+}`,
+    ),
+    output: 'short: 30s\nlong: 60s',
+    sections: [
+      ['', editor],
+      [
+        'Make one decision per line',
+        'The call to `lines()` returns a vector of strings. It removes the line endings, including the carriage return in a Windows line ending. A newline at the end of the file closes the last line. Press **Test** to check that it doesn’t create another.',
+        'For the first line, `split("=")` returns `["short", "30"]`. Both items are strings. The length check keeps us from asking for the second item when there’s only one. Change `short=30` to `short`. The program reports the bad line and goes on to print the next preset.',
+        'Try `short = 30`. Calling `trim()` on each part removes surrounding space. Now try `short=`. The split still returns two items, but the second string is empty. Checking the number of fields only tells you how many separators were present.',
+      ],
+      [
+        'What counts as a valid preset?',
+        'Reject an empty name with `name.is_empty()`. If you allow comments, skip a line when `line.starts_with("#")` is true. Put that check at the top of the loop and use `continue` to go straight to the next line.',
+        'The program still accepts `short=soon`. To do arithmetic you’ll need to [parse the seconds](#choose-who-sets-the-default). Later you’ll replace the first string with the contents of [a real file](#files). The loop can stay the same.',
+        'For the opposite operation, `std.text.join(fields, "=")` puts a separator between each pair of items. If you need to store the presets by name, a map lets you retrieve them without scanning every line again.',
       ],
     ],
   },
@@ -244,6 +287,7 @@ std.sys.Stdio.write_out("$middle\\n")?`,
           ['`[u64]`', 'A slice. It refers to a contiguous region of someone else’s storage.'],
         ),
         'The slice starts at index 1 and ends just before index 3. That selects 20 and 30. Change the range to `0..4` for the whole array. The function doesn’t need to know how long the array was.',
+        'For a slice such as `values`, read its length with `values.len`. The length is a field, so there are no parentheses. On a vector, `times.len()` calls a method.',
         'Try replacing the type on `row` in `main` with `Vec<u64>`. The same call still works because both collections can lend a slice. The end may equal the length, but it can’t exceed it.',
       ],
       [

@@ -1,5 +1,5 @@
 import { listing, shell } from './pages.js'
-import { displayFile } from './book.js'
+import { displayFile, durationTests } from './book.js'
 
 const display = displayFile
   .replace('namespace timer', 'namespace timer.display')
@@ -22,13 +22,7 @@ const argumentsBody = `    let args = std.os.args()
         return 2
     }`
 
-const timerTests = `test "whole minutes" {
-    assert timer.display.duration(60) == "1m 0s"
-}
-
-test "partial minutes" {
-    assert timer.display.duration(125) == "2m 5s"
-}`
+const timerTests = durationTests.replaceAll('duration(', 'timer.display.duration(')
 
 const cli = `namespace timer
 
@@ -222,6 +216,13 @@ export const terminal = [
           "blood run -- note.txt\nblood run -- missing.txt\nprintf '\\377' > binary.dat\nblood run -- binary.dat",
         ),
         'The first file has six bytes, including the newline. The missing file takes the input/output branch and includes its path in the message. The byte in the third file can’t start a valid UTF-8 sequence.',
+      ],
+      [
+        'Split the file into lines',
+        'For a small file, read the whole string as above and then call [lines](#split-text). Replace the final write in `main` with this loop. Keep the final zero, which reports success to the shell.',
+        listing('for line in text.lines() {\n    std.sys.Stdio.write_out("Read: $line\\n")?\n}'),
+        shell("printf 'one\\ntwo\\n' > lines.txt\nblood run -- lines.txt"),
+        'You should see “Read: one” and “Read: two” on separate lines. To read a row of a grid, keep the line intact. To read a pair of fields, split the line at the separator before using either part.',
       ],
       [
         'Write a file',

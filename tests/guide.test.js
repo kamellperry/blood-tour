@@ -8,7 +8,7 @@ test('each runnable lesson has one place in the book', () => {
 })
 
 test('bookmarks and cross-references resolve to a page or playground', () => {
-  for (const page of [home, playground, ...pages]) {
+  for (const page of [home, playground, ...pages, ...methodPages]) {
     expect(bySlug.get(page.slug)).toBe(page)
     for (const [, slug] of JSON.stringify(page).matchAll(/\]\(#([^)]+)\)/g)) {
       expect(bySlug.has(slug) || slug === 'playground/blank', slug).toBe(true)
@@ -42,6 +42,17 @@ test('readers can search using a task or a language feature', () => {
     ['export a function', 'namespaces'],
     ['add a second file', 'multiple-files'],
     ['append to a vector', 'growing-a-vector'],
+    ['append', 'vec-methods/push'],
+    ['?', 'where-to-handle-failure'],
+    ['error handling', 'where-to-handle-failure'],
+    ['parse int', 'choose-who-sets-the-default'],
+    ['exception', 'where-to-handle-failure'],
+    ['concat strings', 'strings-and-interpolation'],
+    ['how do I export a function?', 'namespaces'],
+    ['export a function xyzzy', 'namespaces'],
+    ['how do I append something to a vector?', 'growing-a-vector'],
+    ['?Discard', 'vec-signatures'],
+    ['how to write tests', 'writing-your-first-test'],
     ['Vec.push', 'vec-methods/push'],
     ['string slice', 'borrow-for-a-preview'],
     ['get keyboard input', 'keyboard'],

@@ -37,7 +37,7 @@ test('edits change output', () => {
 
 test('add a second test, see it fail, and repair the function in the browser', () => {
   const p = lessons.find((p) => p.slug === 'writing-your-first-test')
-  const [test, fix] = p.sections
+  const [test, fix, boundary] = p.sections
     .flat()
     .filter((b) => b.lines)
     .map((b) => b.lines.join('\n'))
@@ -47,6 +47,10 @@ test('add a second test, see it fail, and repair the function in the browser', (
   const fixed = failing.replace(/priv fn duration[^]*?\n}/, fix)
   expect(run(fixed, 'test')).toContain('✓ two full minutes')
   expect(run(fixed)).toBe('2m 5s')
+  const offByOne = fixed.replace('seconds / 60', 'seconds / 61')
+  expect(run(offByOne, 'test')).toContain('✓ two full minutes')
+  expect(() => run(offByOne + '\n' + boundary, 'test')).toThrow(/exactly one minute/)
+  expect(run(fixed + '\n' + boundary, 'test')).toContain('✓ exactly one minute')
 })
 
 test('errors point back to the edited program', () => {
@@ -116,4 +120,65 @@ test('main is resolved by Blood, including single-line sources', () => {
   expect(() => run('namespace tour; pub fn main() -> u8 { true }')).toThrow(/type_mismatch/)
   expect(() => run('namespace tour\npub fn main() { missing() }')).toThrow('main.blood:2:17')
   expect(() => run(lessons[0].code.slice(0, -3))).toThrow(/unclosed/)
+})
+
+test('text helpers and the filesystem agree about valid UTF-8', () => {
+  const code = example('an-in-memory-filesystem')
+  expect(() => run(code.replace('std.sys.write_text', 'std.sys.Fs.write_text'))).toThrow(
+    /write_text/,
+  )
+  expect(
+    run(
+      code.replace(
+        'std.sys.write_text("preset.txt", "90")',
+        'std.sys.Fs.write("preset.txt", [255])',
+      ),
+    ),
+  ).toBe('Saved: unavailable')
+  expect(
+    run(
+      `namespace tour
+test "text files" {
+    provide { std.sys.MemFs } {
+        assert (try std.sys.write_text("p", "café 🌊")) is .Ok(_)
+        assert (std.sys.Fs.read_text("p") ?? "") == "café 🌊"
+        assert (try std.sys.Fs.write("p", [192, 128])) is .Ok(_)
+        let malformed = try {
+            let _ = std.sys.Fs.read_text("p")?
+            false
+        } catch {
+            std.Malformed { at } => at == 0,
+            std.sys.IoError { .. } => false,
+        }
+        assert malformed
+    }
+}`,
+      'test',
+    ),
+  ).toBe('✓ text files')
+})
+
+test('splitting a preset handles blank fields and Windows line endings', () => {
+  const code = example('split-text').replace(
+    'short=30\\nlong=60\\n',
+    'short=\\r\\nbad\\nlong = 60\\n',
+  )
+  expect(run(code)).toBe('short: s\nBad line: bad\nlong: 60s')
+  expect(
+    run(
+      `namespace tour
+test "fields" {
+    let line = "#one,,three,"
+    assert line.starts_with("#")
+    assert line.ends_with(",")
+    assert line.contains("three")
+    let fields = line.split(",")
+    assert fields[1].is_empty()
+    assert std.text.join(fields, ",") == line
+    assert line.split("").len() == 1
+    assert "".lines().is_empty()
+}`,
+      'test',
+    ),
+  ).toBe('✓ fields')
 })

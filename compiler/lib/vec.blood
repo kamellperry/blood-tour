@@ -63,3 +63,36 @@ pub fn std.Vec.count<T: ?Discard>(v: Vec<T>, pred: |T| -> bool) -> u64 {
     for item in v { if pred(item) { n += 1 } }
     n
 }
+
+pub fn std.Vec.append_move<T>(mut v: Vec<T>, move more: Vec<T>) {
+    for item in move more { v.items.push(move item) }
+}
+pub fn std.Vec.fold<T: ?Discard, U>(v: Vec<T>, move init: U, f: |U, T| -> U from { f }) -> U {
+    let total = init
+    for item in v { total = f(total, item) }
+    total
+}
+pub fn std.Vec.for_each<T: ?Discard>(v: Vec<T>, f: (T) -> ()) {
+    for item in v { f(item) }
+}
+pub fn std.Vec.from_fn<T>(n: u64, f: |u64| -> T from { f } fails E) -> Vec<T> fails E {
+    let out: Vec<T> = []
+    for i in 0..n { out.push(f(i)?) }
+    out
+}
+pub fn std.Vec.view_of<T: ?Discard>(v: Vec<T>) -> [T] {
+    std.buf_slice<T>(v.items, 0, v.len())
+}
+pub fn std.Vec.view_of_mut<T>(mut v: Vec<T>) -> [T] {
+    let n = v.len()
+    std.buf_slice_mut<T>(mut v.items, 0, n)
+}
+pub fn std.Vec.slice_mut<T>(mut v: Vec<T>, from: u64, to: u64) -> [T] {
+    std.buf_slice_mut<T>(mut v.items, from, to)
+}
+pub fn std.Vec.slice<T: std.Clone>(v: Vec<T>, from: u64, to: u64) -> Vec<T> {
+    let part = std.buf_slice<T>(v.items, from, to)
+    let out: Vec<T> = []
+    for item in part { out.push(item.clone()) }
+    out
+}

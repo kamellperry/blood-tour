@@ -116,6 +116,7 @@ priv fn finish(move draft: str, move stats: Stats) -> str {
         'Follow the string',
         'The call to `clone` gives you an independent value. The call to `finish` transfers that new value to the parameter named `draft`. When the function returns its draft, the variable named `report` becomes the owner.',
         'Remove the line that creates `copy`. Change the first argument to `move header`. Blood now reports `use_after_move` where the program tries to print the original. If you only want the finished report, remove that write too. Now you don’t need a clone at all.',
+        'A [vector of strings](#vec-signatures) also takes ownership when you append a name. Use `names.push(move name)` to hand it over. If you still need the original, pass `name.clone()` instead.',
         'Moving a long string lets the recipient reuse its storage. Cloning may need another allocation and a copy of the bytes. Before you clone inside a loop, ask if the caller really needs an independent value on every pass.',
       ],
       [
@@ -156,7 +157,7 @@ if logs.get_view(0) is .Some(line) {
       [
         'How long can the view last?',
         'First the vector lends you a line. Then `first_word` lends you a slice of that line. The return type `view str` tells the caller that the result still depends on storage owned somewhere else.',
-        'The search stops at a space or at the end of the line. A space occupies one byte in UTF-8 and can’t occur inside a longer character. That makes it a safe place to cut. A line without a space gives you the entire line.',
+        'The search compares one byte at a time with a [single-quoted space](#strings-and-interpolation). It stops at a space or at the end of the line. A space occupies one byte in UTF-8 and can’t occur inside a longer character. That makes it a safe place to cut. A line without a space gives you the entire line.',
         'Move the call to `logs.push` just above the write. The compiler reports `live_view`. The view would have to survive a possible move of the vector’s storage. After the write it’s safe to grow the vector because nobody uses that view again.',
       ],
       [

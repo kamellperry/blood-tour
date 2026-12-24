@@ -45,7 +45,7 @@ timer.blood('test')
 timer.blood('build -o countdown')
 command(timer.dir, ['./countdown'], { output: 'Ready' })
 const sample = functions.find((p) => p.slug === 'writing-your-first-test')
-const [test, fix] = sample.sections
+const [test, fix, boundary] = sample.sections
   .flat()
   .filter((b) => b.lines)
   .map((b) => b.lines.join('\n'))
@@ -56,9 +56,27 @@ timer.blood('test', { fail: /two full minutes/ })
 timer.main(timer.read('main.blood').replace(/priv fn duration[^]*?\n}/, fix))
 timer.blood('test')
 timer.blood('run', { output: '2m 5s' })
+const fixed = timer.read('main.blood')
+const offByOne = fixed.replace('seconds / 60', 'seconds / 61')
+timer.main(offByOne)
+timer.blood('test')
+timer.main(offByOne + '\n' + boundary)
+timer.blood('test', { fail: /exactly one minute/ })
+timer.main(fixed + '\n' + boundary)
+timer.blood('test')
 for (const slug of ['multiple-files', 'namespaces']) {
   const page = functions.find((p) => p.slug === slug)
   for (const { file, lines } of files(page)) timer.file(file, lines.join('\n'))
+  if (slug === 'multiple-files') {
+    const original = timer.read('main.blood')
+    assert.ok(original.includes(boundary))
+    timer.main(original.replace(boundary, ''))
+    timer.file('display_tests.blood', 'namespace timer\n\n' + boundary)
+    assert.match(timer.blood('test --list'), /exactly one minute/)
+    timer.blood('test')
+    timer.file('display_tests.blood', 'namespace timer')
+    timer.main(original.trimEnd())
+  }
   if (slug === 'namespaces') {
     const text = timer.read('display.blood')
     timer.file('display.blood', text.replace('pub fn', 'priv fn'))
@@ -106,13 +124,14 @@ writeFileSync(join(notes.dir, 'binary.dat'), Buffer.from([255]))
 notes.blood('run -- note.txt', { output: 'Read 6 bytes' })
 notes.blood('run -- missing.txt', { fail: /Could not read/ })
 notes.blood('run -- binary.dat', { fail: /Expected UTF-8/ })
+const [loop, write] = terminal[2].sections
+  .slice(1)
+  .map((part) => part.find((b) => b.language === 'blood').lines.join('\n    '))
+notes.main(notes.read('main.blood').replace(/    std.sys.Stdio.write_out.*/, () => '    ' + loop))
+notes.file('lines.txt', 'one\ntwo')
+notes.blood('run -- lines.txt', { output: 'Read: one\nRead: two' })
 notes.main(
-  notes
-    .read('main.blood')
-    .replace(
-      '    std.sys.Stdio.write_out',
-      '    std.sys.write_text("copy.txt", text)?\n    std.sys.Stdio.write_out',
-    ),
+  notes.read('main.blood').replace('    for line', () => '    ' + write + '\n    for line'),
 )
 notes.blood('run -- note.txt')
 assert.equal(notes.read('copy.txt'), 'Hello\n')
@@ -156,3 +175,25 @@ keys.main(
 keys.blood('build -o size')
 console.log('Redraw, random rolls, keyboard tests and terminal size build passed')
 console.log('Interactive checks in', keys.dir)
+
+import { concurrency } from '../src/advanced.js'
+import { packages } from '../src/setup.js'
+const jobs = project('jobs')
+installFiles(
+  jobs,
+  concurrency.find((page) => page.slug === 'task-scope'),
+)
+jobs.blood('run', { output: '37' })
+command(root, [bin, 'new', 'tools', '--workspace'])
+const tools = join(root, 'tools')
+command(tools, [bin, 'new', 'clocklib', '--lib'])
+command(tools, [bin, 'new', 'app'])
+for (const { file, lines } of files(packages[0])) {
+  writeFileSync(join(tools, file), lines.join('\n') + '\n')
+}
+command(join(tools, 'app'), [bin, 'pkg', 'add', '../clocklib'])
+command(join(tools, 'app'), [bin, 'pkg', 'why', 'clocklib'])
+command(tools, [bin, 'check'])
+command(tools, [bin, 'test'])
+command(tools, [bin, 'run', 'app.main'], { output: 'hello from clocklib' })
+console.log('Task scope and local workspace with an application and library passed')

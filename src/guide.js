@@ -14,7 +14,7 @@ export const home = {
   title: 'The Blood Book',
   slug: 'start',
   intro:
-    'Learn Blood by building a countdown timer. Start with a single line of output, write a test that catches a mistake, then turn your program into a command you can use in a terminal.',
+    'Learn Blood by building a countdown timer. Start with one line of output, write a test that catches a mistake, then turn your program into a command you can run in a terminal.',
 }
 
 export const playground = {

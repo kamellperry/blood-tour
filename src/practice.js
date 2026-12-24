@@ -79,6 +79,10 @@ priv fn State.new(seconds: u64) -> State {
         'A refinement puts a condition on a type. This one describes whole numbers from one through 3,600. The word `self` stands for the value being checked.',
         listing('priv type Seconds = u64 where self >= 1 && self <= 3600'),
         'For input you don’t control, use `Seconds.check(n)`. It gives you an Option so you can handle an invalid request before using the number. A direct conversion that violates the condition can stop the program.',
+        'Put the type above `main`. Then add this test at the end of the file. The pattern gives the valid case a name. Inside that branch, the compiler knows the value passed the check.',
+        listing(
+          'test "valid seconds" {\n    assert Seconds.check(0) is .None\n    if Seconds.check(90) is .Some(n) {\n        let seconds: u64 = n\n        assert seconds == 90\n    } else { assert false }\n}',
+        ),
         'Use a constructor when several inputs need to be assembled or interpreted together. A refinement works well when the rule is a condition on one value.',
       ],
     ],
@@ -193,7 +197,7 @@ test "every item fits and every page is needed" {
       ],
       [
         'Make it usable from a terminal',
-        'Accept a column and a row after the program name. Give a useful error for missing text or an invalid number. A single run can start with an empty room. If reservations should survive the next run, decide what to save and test that reading it restores the same map.',
+        'Accept a column and a row after the program name. Give a useful error for missing text or an invalid number. A single run can start with an empty room. If reservations should survive the next run, decide [what to save](#files) and test that [reading the lines](#split-text) restores the same map.',
         'Use [arguments](#arguments) for the two coordinates, [grid indexing](#grid) for storage, [typed failures](#where-to-handle-failure) for invalid requests, and [drawing](#separate-a-message-from-its-destination) to produce a testable string.',
         'Finish by running `blood check` and `blood test`. Build the executable and try the first request. Can you change the symbol for a reserved seat without touching the reservation function? If so, the two files have a useful division of work.',
       ],

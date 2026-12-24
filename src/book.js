@@ -23,7 +23,7 @@ export const gettingStarted = [
     slug: 'hello-blood',
     title: 'Hello, world!',
     intro:
-      'Choose **Run**. The program prints “Hello, world!” below the editor. Replace “world” with your name and run it again.',
+      'Press **Run** to print “Hello, world!” Then replace “world” with your name and run it again.',
     code: program('std.sys.Stdio.write_out(\n    "Hello, world!\\n"\n)?', '', '', 'timer'),
     output: 'Hello, world!',
     keywords: 'print println std.sys.Stdio.write_out console.log start blank file',
@@ -31,20 +31,22 @@ export const gettingStarted = [
       ['', editor],
       [
         'Where does the program start?',
-        'Start reading at `main`. A function is a group of instructions with a name. Blood calls this one when the program starts. The empty parentheses mean that the caller passes in no values.',
-        'Inside the last pair of braces, one instruction does the work. It calls a second function, `write_out`. The text between the quotes is a string. The two characters `\\n` in the source stand for one newline in the output.',
+        'When you press **Run**, the book starts the program by calling `main`. A function is a group of instructions you can call by name. In `pub fn main()`, the empty parentheses tell you this function takes no arguments.',
+        'The indented call to `write_out` sends text to the output window. Follow the name from left to right. `std` is the standard library that ships with Blood. `sys` groups the parts that talk to your system. `Stdio` provides standard input and output. `write_out` is the operation you’re calling.',
+        'The text between the quotes is a string. The two characters `\\n` in the source stand for one newline in the output.',
         'Try putting `\\n` after the comma instead of the space. Now “Hello,” and your name appear on separate lines. Both came from the same call.',
       ],
       [
-        'Why is there so much code above one line?',
-        'A terminal can refuse a write. For example, you can send output to another program that quits before it reads everything. Blood asks you to account for that possibility.',
+        'What do `needs` and `fails` do?',
+        'Before a Blood program runs, a compiler checks the source and translates it into instructions the computer can execute. It can catch a misspelled function name. It can’t know whether the terminal will still be there when the program tries to print.',
+        'For example, you can send output to another program that quits before it reads everything. A write can fail even when your code is correct.',
         'Read `needs { std.sys.Stdio }` as “I need access to the standard input and output streams.” Here the book supplies an output window. On your computer the same code usually writes to a terminal.',
         'The question mark after the call means “if the write fails, stop here and pass the error back.” The `fails` line names the error that can leave this function. You’ll get to choose a different response when we [handle failures](#where-to-handle-failure).',
       ],
       [
         'What to write in a new file',
         'The first line groups names under `timer`. That makes the full name of this function `timer.main`. The word `fn` introduces the function and `pub` lets code outside its namespace use it.',
-        'We’ll use that name for a countdown timer. The first version prints a fixed message. Then you’ll make it calculate how much time is left and test what happens when it reaches zero.',
+        'We chose `timer` because we’re going to build a countdown timer. First you’ll turn 125 seconds into the text “2m 5s”. Then you’ll make the display count down and test what happens when it reaches zero.',
         'You can [open a blank file](#playground/blank) and type this program yourself. To save it as a project on your computer, start with the next page.',
       ],
     ],
@@ -151,7 +153,11 @@ export const displayFile = `namespace timer
 
 ${format}
 `
-export const entryFile = program(body, '', tests, 'timer')
+const minuteCheck = `test "exactly one minute" {
+    assert duration(60) == "1m 0s"
+}`
+export const durationTests = tests + '\n\n' + minuteCheck
+const entryFile = program(body, '', durationTests, 'timer')
 
 export const functions = [
   {
@@ -214,7 +220,8 @@ export const functions = [
   {
     slug: 'writing-your-first-test',
     title: 'Let a test guide the change',
-    keywords: 'test driven development TDD failing assert unit test',
+    keywords:
+      'how to write tests test driven development TDD failing assert unit test boundary cases',
     intro:
       'A display that says “125s” makes you do the arithmetic. Let’s show “2m 5s” instead. Write down what you want for five seconds too, so both cases use the same format.',
     code: program(
@@ -234,14 +241,22 @@ export const functions = [
         'Expose the mistake',
         'Press **Run**. The test passed, but the program prints `0m 125s`. Add this second test at the bottom of the editor, outside the other braces.',
         listing(tests.split('\n\n')[1]),
-        'Press **Test** again. Look for the name of the second test in the error. A syntax error would mean Blood couldn’t run your test yet. An assertion failure means you’ve reproduced the bug.',
+        'Press **Test** again. Look for the name of the second test in the error. A syntax error would mean Blood couldn’t run your test yet. In the browser you should see `two full minutes and five seconds: error assertion_failed`. The test ran and caught the mistake.',
       ],
       [
         'Fix the calculation',
         'Replace the entire `duration` function with this version. Leave both tests in place.',
         listing(format),
         'Dividing two whole numbers with `/` gives the number of complete minutes. The remainder operator `%` gives the seconds left over. For 125 seconds, two minutes use up 120 and leave five.',
-        'Run the tests, then run the program. Both checks should pass and the display should say `2m 5s`. Add one more assertion for exactly 60 seconds before moving any code into another file. What should the seconds part be?',
+        'Run the tests, then run the program. Both checks should pass and the display should say `2m 5s`.',
+      ],
+      [
+        'Check the minute boundary',
+        'There’s a mistake neither test would catch. Imagine a version that waits until the count goes above 60 before showing the first minute. It gets both 5 and 125 right. Which input would make it fail?',
+        'Try changing `seconds / 60` to `seconds / 61`. Leave the remainder alone. Run both tests. Then add a third test and run all three.',
+        listing(minuteCheck),
+        'Only “exactly one minute” fails. Put 60 back and check that all three pass.',
+        'On the next page you’ll move the calculation to a separate file and use the same tests to check that the move didn’t change what it does.',
       ],
     ],
   },
@@ -259,11 +274,12 @@ export const functions = [
         'Leave the call and the tests in `main.blood`. If you’re starting here, these two files and the original `package.blood` are all you need.',
         listing(entryFile, 'main.blood'),
         shell('blood test\nblood run'),
-        'Both tests should pass. The program should still print `2m 5s`. If you see a duplicate definition, check that you moved the function instead of leaving a copy in each file.',
+        'All three tests should pass. The program should still print `2m 5s`. If you see a duplicate definition, check that you moved the function instead of leaving a copy in each file.',
       ],
       [
         'Why there’s no import',
         'Both files are part of the same package. Both begin with `namespace timer`. When Blood sees `duration(125)`, it can find `timer.duration` in either file. You don’t register the file in the manifest or call `display.duration`.',
+        'Blood discovers test blocks in sibling source files too. Move the last test into a new `display_tests.blood` starting with `namespace timer`. Run `blood test --list` to find it. Put the test back in `main.blood` before continuing.',
         'A private function like this one can be called from sibling files in the same namespace. A private method attached to a type has a narrower rule. It stays in the file where you define it.',
         'Rename `display.blood` to `format.blood` and run the tests again. Nothing about the name `timer.duration` changed. Rename the file back for the next page.',
       ],
@@ -275,7 +291,7 @@ export const functions = [
     keywords:
       'how to import export functions modules namespace visibility private public pub fn priv',
     intro:
-      'Suppose two parts of your package both need a function called `duration`. Give each its own namespace. Callers can then say which one they mean.',
+      'Write `pub fn` to make a function public. To call it from another namespace, include the namespace in the call, as in `timer.display.duration(125)`. You don’t import the file.',
     sections: [
       [
         'Try crossing the boundary',
@@ -294,7 +310,7 @@ export const functions = [
         ),
         listing(entryFile.replaceAll('duration(', 'timer.display.duration('), 'main.blood'),
         shell('blood check\nblood test\nblood run'),
-        'The two tests pass again. There’s no separate export list. A lowercase name can be public, and a capital letter doesn’t make a private name public.',
+        'All three tests pass again. There’s no separate export list. A lowercase name can be public, and a capital letter doesn’t make a private name public.',
       ],
       [
         'Which should you choose?',

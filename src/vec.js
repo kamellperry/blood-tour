@@ -26,6 +26,27 @@ const browser = new Set([
   'find_index',
   'reverse',
   'truncate',
+  'append_move',
+  'fold',
+  'for_each',
+  'from_fn',
+  'view_of',
+  'view_of_mut',
+  'slice_mut',
+  'slice',
+  'byte',
+  'push_byte',
+  'push_bytes',
+  'push_str',
+  'push_str_range',
+  'view_range',
+  'to_str',
+  'to_str_ascii',
+  'to_str_range',
+  'into_str',
+  'push_scalar',
+  'push_i64',
+  'push_u64',
 ])
 
 function add(group, name, description, code) {
@@ -89,7 +110,7 @@ add(
 add(
   create,
   'reserve',
-  'Make room for `spare` more elements beyond the current length. Leave the existing items in place logically. The underlying allocation may move.',
+  'Make room for `spare` more elements beyond the current length. Existing items keep their indices, even if the vector moves to a larger allocation.',
   v + 'v.reserve(20)\nassert v.cap() >= 23\nassert v.len() == 3',
 )
 add(
@@ -468,25 +489,25 @@ add(
   buffer,
   'into_str',
   'Consume the byte vector and interpret it as UTF-8. Invalid text raises `std.Malformed`.',
-  b + 'let text = Vec.into_str(move b)?\nassert text == "ABC"',
+  b + 'assert (try Vec.into_str(move b)) is .Ok("ABC")',
 )
 add(
   buffer,
   'to_str',
   'Copy valid UTF-8 into an owned string, leaving the bytes available. Invalid text raises `std.Malformed`.',
-  b + 'assert b.to_str()? == "ABC"\nassert b.len() == 3',
+  b + 'assert (try b.to_str()) is .Ok("ABC")\nassert b.len() == 3',
 )
 add(
   buffer,
   'to_str_ascii',
   'Read the bytes as ASCII text. A byte outside the ASCII range raises `std.Malformed`.',
-  b + 'assert b.to_str_ascii()? == "ABC"',
+  b + 'assert (try b.to_str_ascii()) is .Ok("ABC")',
 )
 add(
   buffer,
   'to_str_range',
   'Copy bytes in `from..to` into a string. Keep the range within the vector and use UTF-8 boundaries.',
-  b + 'assert b.to_str_range(1, 3)? == "BC"',
+  b + 'assert (try b.to_str_range(1, 3)) is .Ok("BC")',
 )
 add(
   buffer,
@@ -505,25 +526,25 @@ add(
   buffer,
   'copy_from_slice',
   'Overwrite `count` bytes at `at`, reading from offset `from` in the source slice. Both ranges must fit.',
-  b + 'b.copy_from_slice(0, "xyz", 1, 2)\nassert b.to_str()? == "yzC"',
+  b + 'b.copy_from_slice(0, "xyz", 1, 2)\nassert (try b.to_str()) is .Ok("yzC")',
 )
 add(
   buffer,
   'copy_from_str',
   'Copy `count` bytes of string `s` from byte offset `from` into the existing bytes at `at`. Both ranges must fit.',
-  b + 'b.copy_from_str(1, "xyz", 0, 2)\nassert b.to_str()? == "Axy"',
+  b + 'b.copy_from_str(1, "xyz", 0, 2)\nassert (try b.to_str()) is .Ok("Axy")',
 )
 add(
   buffer,
   'push_byte',
   'Append a single byte to the vector.',
-  b + 'b.push_byte(68)\nassert b.to_str()? == "ABCD"',
+  b + 'b.push_byte(68)\nassert (try b.to_str()) is .Ok("ABCD")',
 )
 add(
   buffer,
   'push_bytes',
   'Append a slice of bytes, preserving their order.',
-  b + 'b.push_bytes("DE")\nassert b.to_str()? == "ABCDE"',
+  b + 'b.push_bytes("DE")\nassert (try b.to_str()) is .Ok("ABCDE")',
 )
 add(
   buffer,
@@ -535,37 +556,38 @@ add(
   buffer,
   'push_str_range',
   'Append `count` bytes of a string starting at offset `from`. Count bytes even when a letter occupies more than one.',
-  empty + 'b.push_str_range("hello", 1, 3)\nassert b.to_str()? == "ell"',
+  empty + 'b.push_str_range("hello", 1, 3)\nassert (try b.to_str()) is .Ok("ell")',
 )
 add(
   buffer,
   'push_scalar',
   'Encode a Unicode scalar as UTF-8 and return the number of bytes added. An invalid input writes the replacement character.',
-  empty + 'let size = b.push_scalar(233)\nassert size == 2\nassert b.to_str()? == "é"',
+  empty + 'let size = b.push_scalar(233)\nassert size == 2\nassert (try b.to_str()) is .Ok("é")',
 )
 add(
   buffer,
   'push_hex',
   'Append a number as hexadecimal text. Choose the minimum digit count and uppercase or lowercase letters.',
-  empty + 'b.push_hex(255, 4, .Upper)\nassert b.to_str()? == "00FF"',
+  empty + 'b.push_hex(255, 4, .Upper)\nassert (try b.to_str()) is .Ok("00FF")',
 )
 add(
   buffer,
   'push_hex_decoded',
   'Decode pairs of hex digits into bytes. Invalid digits or an odd count raise `std.Malformed` and leave the length unchanged.',
-  empty + 'let n = b.push_hex_decoded("4142")?\nassert n == 2\nassert b.to_str()? == "AB"',
+  empty +
+    'let n = b.push_hex_decoded("4142")?\nassert n == 2\nassert (try b.to_str()) is .Ok("AB")',
 )
 add(
   buffer,
   'push_i64',
   'Append a signed integer as decimal text, including its minus sign if negative.',
-  empty + 'b.push_i64(-42)\nassert b.to_str()? == "-42"',
+  empty + 'b.push_i64(-42)\nassert (try b.to_str()) is .Ok("-42")',
 )
 add(
   buffer,
   'push_u64',
   'Append an unsigned integer as decimal text. For an eight-byte binary value, choose a byte order instead.',
-  empty + 'b.push_u64(42)\nassert b.to_str()? == "42"',
+  empty + 'b.push_u64(42)\nassert (try b.to_str()) is .Ok("42")',
 )
 add(
   buffer,

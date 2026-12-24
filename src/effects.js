@@ -57,8 +57,9 @@ export const effects = [
   {
     slug: 'where-to-handle-failure',
     title: 'Report a failure',
+    aliases: ['?'],
     keywords:
-      'throw fail fails error propagation question mark ? custom error struct try Result Ok Err unwrap',
+      'error handling exceptions exception throw fail fails error propagation question mark ? custom error struct try Result Ok Err unwrap',
     intro:
       'The timer has a one-hour limit. A request for 3,601 seconds is too long. The function that detects the problem knows the offending number, but only the caller knows what to tell the user.',
     code: program(
@@ -103,7 +104,7 @@ test "anything longer fails" {
     slug: 'choose-who-sets-the-default',
     title: 'Parse input and handle errors',
     keywords:
-      'parse string to number convert trim try catch fallback default ?? Malformed Overflow parse_u64',
+      'parse int integer string to number error handling convert trim try catch fallback default ?? Malformed Overflow parse_u64',
     intro:
       'A command-line argument arrives as text. To use it as a number of seconds, you need to account for two mistakes. The input might contain a letter, or the digits might describe a number too large to store.',
     code: program(
@@ -176,13 +177,14 @@ std.sys.Stdio.write_out("$message\\n")?`,
       [
         'Which filesystem does load use?',
         'A service describes available operations. Here `std.sys.Fs` offers file operations. A layer supplies an implementation of a service. The layer named `std.sys.MemFs` keeps files in memory.',
+        'Notice where the names differ. The filesystem service has a `read_text` operation, so you call `std.sys.Fs.read_text` directly. Its write operation expects bytes. The helper `std.sys.write_text` converts a string to bytes and calls `std.sys.Fs.write` for you.',
         'The `provide` block chooses that layer for every call inside the block. The helper asks for the service by name. It doesn’t need a parameter for the fake filesystem, a flag for test mode, or a special version of the function.',
         'Press **Test**. A new block starts with an empty filesystem. Move the first assertion below the write. Now it fails, because every call in that block sees the same file.',
       ],
       [
         'Where do the errors go?',
         'The write can fail and the question mark forwards that failure. A read failure becomes “unavailable”. That makes a useful label for a preview. It would be a poor way to decide whether an existing file was safe to overwrite.',
-        'In a [local program](#files), you can handle a failed read separately from invalid text. The browser library here only stores strings in memory.',
+        'In a [local program](#files), you can handle a failed read separately from invalid text. Try writing a single invalid byte with `std.sys.Fs.write("preset.txt", [255])?` in place of the first write. The file now exists, but the text read fails. The fallback hides the difference.',
       ],
     ],
   },

@@ -2,7 +2,11 @@ import { home, playground, pages } from './guide.js'
 import { methodPages } from './reference.js'
 
 const book = [home, playground, ...pages]
-const ignored = new Set('a an the how to what is do i my from can you in of with for'.split(' '))
+const ignored = new Set(
+  'a an the how to what is do i my from can you in of with for something into does we it'.split(
+    ' ',
+  ),
+)
 
 function words(s) {
   return s.toLowerCase().match(/[\p{L}\d_]+|\?+|\.\.=?|->|=>/gu) ?? []
@@ -28,26 +32,31 @@ function matchWeight({ title, titleWords, keys, terms }, word) {
 
 export function search(text) {
   if (!text.trim()) return book
-  const raw = words(text.replace(/^(?:std\.)?vec\./i, ''))
+  const raw = words(
+    text
+      .trim()
+      .replace(/^(?:std\.)?vec\./i, '')
+      .replace(/(\w)\?$/, '$1'),
+  )
   const significant = raw.filter((w) => !ignored.has(w))
   const query = significant.length ? significant : raw
   if (!query.length) return []
   const phrase = raw.join(' ')
   const found = []
+  let best = 0
   for (const item of index) {
     const { page, title, keys } = item
-    let score = 0
-    for (const word of query) {
-      const n = matchWeight(item, word)
-      if (!n) {
-        score = 0
-        break
-      }
-      score += n
+    const weights = query.map((word) => matchWeight(item, word))
+    const matched = weights.filter(Boolean).length
+    if (!matched || matched < query.length - 1 || matched < best) continue
+    if (matched > best) {
+      best = matched
+      found.length = 0
     }
-    if (!score) continue
+    let score = weights.reduce((total, weight) => total + weight, 0)
     if (page.chapter?.toLowerCase() === phrase && page.number?.endsWith('.1')) score += 20
-    if (title === phrase || page.method?.name === phrase) score += 50
+    if (title === phrase || page.method?.name === phrase || page.aliases?.includes(phrase))
+      score += 50
     else if (title.includes(phrase)) score += 14
     if (keys.join(' ').includes(phrase)) score += 8
     found.push({ page, score })

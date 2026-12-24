@@ -5,7 +5,7 @@ export const basics = [
     slug: 'variables-and-numbers',
     title: 'Variables and types',
     keywords:
-      'let mut const binding assignment integer cast conversion signed unsigned overflow number',
+      'let mut const binding assignment integer cast conversion signed unsigned overflow number float decimal negative division',
     intro:
       'A timer needs two numbers. One remembers how long you asked it to run. The other changes every second. What happens to the first number when you change the second?',
     code: program(`let start: u64 = 10
@@ -49,9 +49,53 @@ std.sys.Stdio.write_out("Start $start, left $left\\n")?`),
     ],
   },
   {
+    slug: 'number-conversions',
+    title: 'Integers and fractions',
+    keywords:
+      'divide division remainder integer math float f64 i64 decimals negative unsigned overflow underflow wrap bit byte type cast convert suffix',
+    intro:
+      'Split five seconds into two equal turns. If the clock can only show whole seconds, each turn gets two seconds and you have one left. A clock that shows fractions can give each turn two and a half. The type you choose determines which calculation Blood does.',
+    code: program(
+      `let seconds: u64 = 5
+let whole = seconds / 2
+let share = seconds.to_f64() / 2.0
+let change: i64 = 2 - 5
+std.sys.Stdio.write_out("Whole seconds: $whole\\n")?
+std.sys.Stdio.write_out("Exactly 2.5: \${share == 2.5}\\n")?
+std.sys.Stdio.write_out("Change: $change\\n")?`,
+      '',
+      `test "a byte holds at most 255" {
+    assert 255u64.to_u8() == 255
+    assert 300u64.to_u8() == 44
+}`,
+    ),
+    output: 'Whole seconds: 2\nExactly 2.5: true\nChange: -3',
+    sections: [
+      ['', editor],
+      [
+        'Choose the calculation before you divide',
+        'In JavaScript, `5 / 2` on ordinary numbers gives 2.5. In the first calculation here, both operands are integers. Blood drops the fractional part. Converting the answer afterward would give you 2.0. The fraction is already gone.',
+        'The second calculation first converts five to a floating-point number. The type `f64` can represent 2.5 exactly. Many fractions, including one tenth, only have a nearby approximation. That’s one reason to keep elapsed time in whole units such as milliseconds.',
+        'Change the calculation of `share` to `(seconds / 2).to_f64()`. The second line now says false. The browser library can calculate and compare fractions. Use the local toolchain to print a floating-point value directly.',
+        'The last line shows the change from five seconds to two. The difference is negative, so the code uses a signed integer. Change `i64` to `u64` and run it again. An unsigned value has no way to represent −3.',
+      ],
+      [
+        'Why did 300 become 44?',
+        'Press **Test**. The suffix in `300u64` gives the number its type right where you write it. The method `to_u8()` then converts it to a single byte. There are only 256 distinct values in a byte, from 0 through 255.',
+        'Checked arithmetic stops when a result doesn’t fit. An integer conversion follows a different rule. It wraps. The low eight bits of 300 represent 44. There’s no error to catch.',
+        'If callers expect a value between 0 and 255, check both limits before converting a signed number. Here the return value tells the caller whether the conversion succeeded.',
+        listing(
+          'priv fn as_byte(n: i64) -> Option<u8> {\n    if n < 0 || n > 255 { return .None }\n    .Some(n.to_u8())\n}',
+        ),
+        'You’ll meet [if](#choices-with-if) and [Option](#looking-up-an-item) shortly. For now, try adding the function above `main` and putting `assert as_byte(300) is .None` inside the test.',
+      ],
+    ],
+  },
+  {
     slug: 'strings-and-interpolation',
     title: 'Build a string',
-    keywords: 'string concatenate append push interpolation newline escape format template literal',
+    keywords:
+      'string strings concat concatenate append push interpolation newline escape format template literal char character byte quotes single double',
     intro:
       'Suppose a command prints “Time left” followed by a number. You can assemble the entire line before you write it. That gives you one value to compare in a test.',
     code: program(`let seconds: u64 = 65
@@ -65,6 +109,12 @@ std.sys.Stdio.write_out("$line\\n")?`),
         'Insert a value or an expression',
         'Inside a quoted string, `$line` inserts a variable’s value. Use `${seconds / 60}` to calculate a value first. This is called string interpolation.',
         'The braces also set a boundary between a name and the text after it. Compare `"$seconds left"` with `"${seconds}s left"`. In the second version, the letter s belongs to the text.',
+      ],
+      [
+        'Single quotes and double quotes',
+        "In JavaScript either kind of quote can surround a string. Blood uses double quotes for text, even a single letter. A single-quoted character represents a number. In a byte comparison, `'q'` means 113, the ASCII code for q.",
+        listing("let text = \"q\"\nlet key: u8 = 'q'\nlet accent: u32 = 'é'"),
+        'The last line stores the Unicode number 233. In the string `"é"`, that same character takes two bytes. The [text and bytes chapter](#name-the-unit-you-count) shows you how to count each.',
       ],
       [
         'Append to an existing string',

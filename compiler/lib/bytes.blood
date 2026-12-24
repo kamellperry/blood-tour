@@ -1,0 +1,64 @@
+namespace std
+
+pub fn std.Vec.byte(v: Vec<u8>, i: u64) -> u8 { v[i] }
+pub fn std.Vec.push_byte(mut v: Vec<u8>, x: u8) { v.push(x) }
+pub fn std.Vec.push_bytes(mut v: Vec<u8>, bytes: [u8]) {
+    for b in bytes { v.push(b) }
+}
+pub fn std.Vec.push_str(mut v: Vec<u8>, s: str) { v.push_bytes(s) }
+pub fn std.Vec.push_str_range(mut v: Vec<u8>, s: str, from: u64, count: u64) {
+    for i in 0..count { v.push(s.byte(from + i)) }
+}
+pub fn std.Vec.view_range(v: Vec<u8>, from: u64, to: u64) -> [u8] {
+    std.buf_slice<u8>(v.items, from, to)
+}
+pub fn std.Vec.to_str_range(v: Vec<u8>, from: u64, to: u64) -> str fails { std.Malformed } {
+    std.bytes.to_str(v.view_range(from, to))?
+}
+pub fn std.Vec.to_str(v: Vec<u8>) -> str fails { std.Malformed } { std.bytes.to_str(v.view_of())? }
+pub fn std.Vec.into_str(move v: Vec<u8>) -> str fails { std.Malformed } { v.to_str()? }
+pub fn std.text.from_utf8(bs: Vec<u8>) -> str fails { std.Malformed } { bs.to_str()? }
+
+pub fn std.bytes.to_str(bytes: [u8]) -> str fails { std.Malformed } {
+    let output = ""
+    let i: u64 = 0
+    while i < bytes.len {
+        let at = i
+        let b = bytes[i].to_u32()
+        i += 1
+        if b < 128 {
+            output.push(std.text.from_scalar(b))
+            continue
+        }
+        if b < 194 || b > 244 { fail Malformed { at } }
+        let rest: u64 = if b < 224 { 1 } else if b < 240 { 2 } else { 3 }
+        let c = if rest == 1 { b & 31 } else if rest == 2 { b & 15 } else { b & 7 }
+        if bytes.len - i < rest { fail Malformed { at } }
+        for j in 0..rest {
+            let next = bytes[i].to_u32()
+            if next & 192 != 128 { fail Malformed { at } }
+            c = c * 64 + (next & 63)
+            i += 1
+        }
+        if (rest == 2 && c < 2048) || (rest == 3 && c < 65536)
+            || (c >= 55296 && c < 57344) || c > 1114111 {
+            fail Malformed { at }
+        }
+        output.push(std.text.from_scalar(c))
+    }
+    output
+}
+
+pub fn std.Vec.to_str_ascii(v: Vec<u8>) -> str fails { std.Malformed } {
+    for i in 0..v.len() {
+        if v[i] >= 128 { fail Malformed { at: i } }
+    }
+    v.to_str()?
+}
+pub fn std.Vec.push_scalar(mut v: Vec<u8>, input: u32) -> u64 {
+    let s = std.text.from_scalar(input)
+    v.push_str(s)
+    s.len()
+}
+pub fn std.Vec.push_i64(mut v: Vec<u8>, x: i64) { v.push_str("$x") }
+pub fn std.Vec.push_u64(mut v: Vec<u8>, x: u64) { v.push_str("$x") }

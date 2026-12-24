@@ -1,4 +1,4 @@
-import { editor, listing, program, shell } from './pages.js'
+import { editor, listing, program, shell, table } from './pages.js'
 
 const picture = `priv fn draw(levels: [u64], width: u64) -> str {
     let text = ""
@@ -124,6 +124,7 @@ export const screen = [
       ],
       [
         'Keep the work in the right place',
+        'A pure function gives you the same result for the same inputs and has no effects outside the calculation. The formatter for the timer worked that way. So does `draw`. Keeping the calculation pure gives you a place to test a change without starting a terminal session.',
         'Only `main` needs standard output. You can call `draw` from a test, write the returned text to a file, or send it to a terminal in one call. That also saves a call to the operating system for every single cell.',
         'If the width comes from outside the program, reject zero before calculating a remainder, and decide what to do with a partial row. For a fixed-size display, check that the length equals width times height.',
       ],
@@ -175,14 +176,30 @@ export const screen = [
       ],
       [
         'Start at the bottom of the loop',
+        'Read the test first. Although `quit` expects a slice of bytes, you can pass `"xq"`. Blood lends the string’s UTF-8 bytes to the function. The single-quoted q in the comparison stands for byte 113.',
         'The last call asks whether any byte means quit. A single read can deliver more than one key, so checking only the first byte can miss a q. With raw input, Ctrl-C arrives as byte 3. Arrow keys often arrive as sequences of bytes and need a decoder that can remember part of a sequence across reads.',
-        'The call to `wait` lets the operating system put the program to sleep until input is readable or 250 million nanoseconds have passed. That’s a quarter of a second. An empty result means there’s nothing to read. Calling `read_in` anyway could block.',
+        'The call to `wait` lets the operating system put the program to sleep until input is readable or the timeout expires. The last argument, `.Some(250000000)`, specifies 250 million nanoseconds. That’s a quarter of a second. An empty result means there’s nothing to read. Calling `read_in` anyway could block.',
         'This example has only one input source. We registered descriptor 0, standard input, with a token of 1. With more sources, inspect the returned events to see which token is ready. Key presses can wake the loop early, so don’t use the update counter as a clock.',
       ],
       [
         'Put the terminal back',
-        'Each `defer` schedules cleanup when the enclosing scope exits. Cleanup runs in reverse order. Restore the terminal settings, close the poller, then give up the wrapper around descriptor 0 while leaving standard input open.',
-        'That order also applies if a later operation returns an error with `?`. The two cleanup calls using `try` make a best effort and discard their results. A program that needs to report a failed restore should check that result. A trap or a forced process kill can bypass cleanup entirely.',
+        'The last write sends `\\r\\n`. In raw mode, a newline alone can move the cursor down without taking it back to the left edge. The carriage return makes the next shell prompt start in the first column.',
+        'Each `defer` schedules cleanup when the enclosing scope exits. Look for three pairs of operations. The deferred calls run in reverse order, starting with the last thing we acquired.',
+        table(
+          ['Value', 'What it holds', 'When the function exits'],
+          ['`saved`', 'The earlier terminal settings', '`restore` puts them back.'],
+          [
+            '`poller`',
+            'The list of sources to watch',
+            '`close` releases the operating system resources.',
+          ],
+          [
+            '`input`',
+            'A wrapper around standard input',
+            '`into_raw` returns the number and leaves input open.',
+          ],
+        ),
+        'That order also applies if a later operation returns an error with `?`. In `let _ = try …` the try turns a possible failure into a result. The underscore deliberately discards that result. A program that needs to report a failed restore should check that result. A trap or a forced process kill can bypass cleanup entirely.',
         'The file descriptor is a linear value. Only wrap descriptor 0 once. The final `into_raw` consumes that wrapper. Closing it instead would close the process’s standard input.',
       ],
       [

@@ -1,6 +1,10 @@
 namespace std.sys;
 
-pub struct IoError {}
+pub enum IoKind {
+    NotFound, Denied, Exists, NotDir, IsDir, Invalid,
+    Other { code: i32 }, NotEmpty, TimedOut, BrokenPipe, UnexpectedEof, WouldBlock
+}
+pub struct IoError { kind: IoKind, path: str }
 pub service Stdio {
     fn write_out(text: str) fails { IoError }
 }
@@ -23,24 +27,34 @@ pub layer Capture(slot: u64): Stdio, Transcript {
 }
 
 pub service Fs {
-    fn read_text(path: str) -> str fails { IoError }
-    fn write_text(path: str, text: str) fails { IoError }
+    fn read(path: str) -> Vec<u8> fails { IoError }
+    fn read_text(path: str) -> str fails { IoError, std.Malformed }
+    fn write(path: str, bytes: Vec<u8>) fails { IoError }
 }
 pub fn write_text(path: str, text: str) needs { Fs } fails { IoError } {
-    Fs.write_text(path, text)?
+    let bytes: Vec<u8> = []
+    bytes.push_str(text)
+    Fs.write(path, bytes)?
+}
+priv fn contents(slot: u64, path: str) -> Vec<u8> fails { IoError } {
+    let files = std.rt.cell_load_at<Map<str, Vec<u8>>>(slot)
+    let result = files.lookup(path)
+    std.rt.cell_store_at<Map<str, Vec<u8>>>(slot, move files)
+    result ?? fail IoError { kind: .NotFound, path: path.clone() }
 }
 pub layer MemFs: Fs {
     let slot: u64 = init_files()
-    fn read_text(path: str) -> str fails { IoError } {
-        let files = std.rt.cell_load_at<Map<str, str>>(slot)
-        let result = files.lookup(path)
-        std.rt.cell_store_at<Map<str, str>>(slot, move files)
-        result ?? fail IoError {}
+    fn read(path: str) -> Vec<u8> fails { IoError } {
+        contents(slot, path)?
     }
-    fn write_text(path: str, text: str) fails { IoError } {
-        let files = std.rt.cell_load_at<Map<str, str>>(slot)
-        files.insert(path.clone(), text.clone())
-        std.rt.cell_store_at<Map<str, str>>(slot, move files)
+    fn read_text(path: str) -> str fails { IoError, std.Malformed } {
+        let bytes = contents(slot, path)?
+        bytes.to_str()?
+    }
+    fn write(path: str, bytes: Vec<u8>) fails { IoError } {
+        let files = std.rt.cell_load_at<Map<str, Vec<u8>>>(slot)
+        files.insert(path.clone(), bytes.clone())
+        std.rt.cell_store_at<Map<str, Vec<u8>>>(slot, move files)
     }
 }
-pub fn init_files() -> u64 { new_cell<Map<str, str>>(Map.new<str, str>()) }
+pub fn init_files() -> u64 { new_cell<Map<str, Vec<u8>>>(Map.new<str, Vec<u8>>()) }

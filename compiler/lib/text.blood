@@ -1,0 +1,58 @@
+namespace std
+
+pub fn std.text.is_empty(s: str) -> bool { s.len == 0 }
+pub fn std.text.matches_at(s: str, at: u64, needle: str) -> bool {
+    if at > s.len || needle.len > s.len - at { return false }
+    for i in 0..needle.len {
+        if s.byte(at + i) != needle.byte(i) { return false }
+    }
+    true
+}
+pub fn std.text.starts_with(s: str, prefix: str) -> bool { s.matches_at(0, prefix) }
+pub fn std.text.ends_with(s: str, suffix: str) -> bool {
+    suffix.len <= s.len && s.matches_at(s.len - suffix.len, suffix)
+}
+pub fn std.text.find(s: str, needle: str) -> u64 fails { std.NotFound } {
+    for i in 0..=s.len {
+        if s.matches_at(i, needle) { return i }
+    }
+    fail std.NotFound {}
+}
+pub fn std.text.contains(s: str, needle: str) -> bool {
+    (try s.find(needle)) is .Ok(_)
+}
+pub fn std.text.split(s: str, sep: str) -> Vec<str> {
+    let parts: Vec<str> = []
+    let start: u64 = 0
+    let i: u64 = 0
+    while sep.len > 0 && i < s.len {
+        if s.matches_at(i, sep) {
+            parts.push(s[start..i].clone())
+            i += sep.len
+            start = i
+        } else { i += 1 }
+    }
+    parts.push(s[start..s.len].clone())
+    parts
+}
+pub fn std.text.lines(s: str) -> Vec<str> {
+    let lines: Vec<str> = []
+    let start: u64 = 0
+    for i in 0..=s.len {
+        if i == s.len && start == i { break }
+        if i == s.len || s.byte(i) == '\n' {
+            let end = if i > start && s.byte(i - 1) == '\r' { i - 1 } else { i }
+            lines.push(s[start..end].clone())
+            start = i + 1
+        }
+    }
+    lines
+}
+pub fn std.text.join(parts: Vec<str>, sep: str) -> str {
+    let text = ""
+    for i in 0..parts.len() {
+        if i > 0 { text.push(sep) }
+        text.push(parts[i])
+    }
+    text
+}

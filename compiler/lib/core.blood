@@ -188,3 +188,20 @@ pub fn std.text.floor_char_boundary(s: str, at: u64) -> u64 {
     while end > 0 && !s.is_char_boundary(end) { end -= 1 }
     end
 }
+pub fn std.u8.to_f64(x: u8) -> f64 = @intrinsic("cast");
+pub fn std.u16.to_u8(x: u16) -> u8 = @intrinsic("cast");
+pub fn std.u16.to_f64(x: u16) -> f64 = @intrinsic("cast");
+pub fn std.u32.to_u8(x: u32) -> u8 = @intrinsic("cast");
+pub fn std.u32.to_f64(x: u32) -> f64 = @intrinsic("cast");
+pub fn std.u64.to_u8(x: u64) -> u8 = @intrinsic("cast");
+pub fn std.u64.to_f64(x: u64) -> f64 = @intrinsic("cast");
+pub fn std.i8.to_u8(x: i8) -> u8 = @intrinsic("cast");
+pub fn std.i8.to_f64(x: i8) -> f64 = @intrinsic("cast");
+pub fn std.i16.to_u8(x: i16) -> u8 = @intrinsic("cast");
+pub fn std.i16.to_f64(x: i16) -> f64 = @intrinsic("cast");
+pub fn std.i32.to_u8(x: i32) -> u8 = @intrinsic("cast");
+pub fn std.i32.to_f64(x: i32) -> f64 = @intrinsic("cast");
+pub fn std.i64.to_u8(x: i64) -> u8 = @intrinsic("cast");
+pub fn std.i64.to_f64(x: i64) -> f64 = @intrinsic("cast");
+pub fn std.f64.to_u64(x: f64) -> u64 = @intrinsic("cast");
+pub fn std.f64.to_i64(x: f64) -> i64 = @intrinsic("cast");

@@ -32,8 +32,8 @@ export const packages = [
       ],
       [
         'Use a published package',
-        'The standard library is already available. Other libraries distributed with Blood, such as csv, can be added separately. In the package that needs the library, run the following commands if you want to add it.',
-        shell('blood pkg add csv\nblood pkg lock\nblood pkg why csv'),
+        'The standard library is already available. If the application needs the separate csv library, change into the application directory first. Blood can download this package from GitHub, so the first run may need a network connection.',
+        shell('cd app\nblood pkg add csv\nblood pkg lock\nblood pkg why csv'),
         'The manifest describes dependencies and `package.lock` records the resolved versions. Keep both with your source. Before granting a dependency filesystem or network access, read the [package guide](https://github.com/anomalyco/blood/blob/v0.0.22/docs/guide/packages.md) for how permissions travel through dependencies.',
       ],
     ],
@@ -88,7 +88,7 @@ export const setup = [
       [
         'Give it the project context',
         'Start in the package root. A new project includes `AGENTS.md` with commands for exploring the language. If your tool doesn’t discover that file, point it there explicitly. The [Blood skill](https://github.com/anomalyco/blood/blob/v0.0.22/skills/blood/SKILL.md) describes the workflow in more detail.',
-        'Ask the agent to run these commands and show which signature it used. You can run the same commands yourself to check an answer.',
+        'Ask the agent to run these commands and show which signature it used. You can run the same commands yourself. Run `show` and `map` from the directory containing `package.blood` or `workspace.blood`.',
         shell(
           "blood --version\nblood guide list\nblood show std.Vec.push --sig\nblood map 'std.Vec.*' --sig",
         ),
