@@ -1,5 +1,5 @@
 import { home, playground, chapters, pages, bySlug } from './guide.js'
-import { execute } from './runner.js'
+import { execute, warmup } from './runner.js'
 import { esc, color } from './highlight.js'
 
 const $ = (s) => document.querySelector(s)
@@ -222,6 +222,7 @@ function lab(play) {
   </div>`
 }
 function editor(p, play) {
+  warmup()
   const area = $('textarea'),
     pre = $('.edit pre'),
     nums = $('.nums'),

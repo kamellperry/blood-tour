@@ -411,7 +411,8 @@ export const refs = [
     sections: [
       [
         'What runs on your device',
-        'The original examples, including Hello World in the playground, run as precompiled WebAssembly. The first time you run your own code or a test, the page downloads the Blood 0.0.22 checker and virtual machine (about 12 MB). Later runs reuse them in the same tab. Your source stays in the browser.',
+        'You can run the original examples right away. When you open a lesson with an editor or the playground, the browser prepares the Blood compiler in the background (about 12 MB). If your browser reports that Data Saver is on, the download waits until you run an edit or a test.',
+        'The browser saves the compiler in pieces so you can leave and pick up where you left off. If your browser blocks or clears site storage, it may need to download the compiler again. Your code stays on your device.',
         'Use `namespace tour` and a public `main` function in a single file. The playground uses the same small library as the lessons. It captures standard output, stores files in memory, and runs tasks sequentially. Programs have a step limit. Use a [local project](#installation) for the full library, multiple files, native services, and parallel execution.',
       ],
       [

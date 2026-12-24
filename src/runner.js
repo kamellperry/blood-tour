@@ -42,6 +42,17 @@ function stop(reason) {
     pending = null
   }
 }
+export function warmup() {
+  if (pending || navigator.connection?.saveData) return
+  try {
+    worker ??= start()
+    worker.postMessage({ mode: 'warmup', base: document.baseURI })
+  } catch {
+    // A blocked worker must not prevent reading or editing the lesson.
+    stop()
+  }
+}
+
 export function execute(code, mode, progress) {
   if (pending) stop('Run cancelled.')
   worker ??= start()

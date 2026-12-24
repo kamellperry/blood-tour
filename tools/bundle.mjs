@@ -19,17 +19,17 @@ const library = await Promise.all(
   (await readdir('compiler/lib')).sort().map((file) => readFile('compiler/lib/' + file, 'utf8')),
 )
 const wasm = gzipSync(await readFile(process.argv[2] || 'blood.wasm'), { level: 9 })
-const digest = createHash('sha256').update(wasm).digest('hex').slice(0, 16)
+const digest = createHash('sha256').update(wasm).digest('hex')
 // Keep the compressed bytes intact on hosts that infer Content-Encoding from .gz.
-const filename = 'blood-' + digest + '.bin'
+const filename = 'blood-' + digest.slice(0, 16) + '.bin'
 await mkdir('.build/site', { recursive: true })
 await Bun.write('.build/site/' + filename, wasm)
 
 async function makeWorker(compilerPath) {
   await Bun.write(
     '.build/guest.js',
-    'export const {library, compilerPath} = ' +
-      JSON.stringify({ library, compilerPath }),
+    'export const {library, compilerPath, digest, size} = ' +
+      JSON.stringify({ library, compilerPath, digest, size: wasm.length }),
   )
   return bundle('worker.js')
 }

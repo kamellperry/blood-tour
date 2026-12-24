@@ -1,3 +1,4 @@
+import { checkWarmup } from './warmup.mjs'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
@@ -54,6 +55,7 @@ try {
     await cold.keyboard.press('Enter')
     assert.equal(await cold.evaluate(() => window.copied), 'blood --version')
     await cold.close()
+    await checkWarmup(browser)
   }
 
   if (!url) await page.context().setOffline(true)
