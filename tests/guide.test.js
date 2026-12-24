@@ -15,3 +15,39 @@ test('bookmarks and cross-references resolve to a page or playground', () => {
     }
   }
 })
+
+import { search } from '../src/search.js'
+import { methodPages } from '../src/reference.js'
+import signatures from '../src/vec-signatures.json'
+import previous from '../src/previous.json'
+
+test('editors and named code listings stay at their place in the reading order', () => {
+  for (const p of pages) {
+    const markers = p.sections.flat().filter((b) => b.editor)
+    expect(markers.length, p.slug).toBe(p.code ? 1 : 0)
+  }
+  for (const p of previous) expect(bySlug.has(p.slug), p.slug).toBe(true)
+})
+
+test('reference pages cover all the exported vector functions', () => {
+  expect(methodPages.map((p) => p.method.name).sort()).toEqual(Object.keys(signatures).sort())
+  for (const p of methodPages) {
+    expect(bySlug.get(p.slug)).toBe(p)
+    expect(search('std.' + p.title)[0].slug).toBe(p.slug)
+  }
+})
+
+test('readers can search using a task or a language feature', () => {
+  for (const [q, slug] of [
+    ['export a function', 'namespaces'],
+    ['add a second file', 'multiple-files'],
+    ['append to a vector', 'growing-a-vector'],
+    ['Vec.push', 'vec-methods/push'],
+    ['string slice', 'borrow-for-a-preview'],
+    ['get keyboard input', 'keyboard'],
+    ['ownership', 'ownership'],
+    ['read a file', 'files'],
+    ['utf8', 'name-the-unit-you-count'],
+  ])
+    expect(search(q)[0]?.slug, q).toBe(slug)
+})

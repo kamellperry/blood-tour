@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       name="description"
-      content="Learn Blood through runnable examples. Explore ownership, pattern matching, and services, or write your own program in the browser playground."
+      content="Learn Blood by building a command-line timer. Run examples in your browser, write tests and look up standard library functions."
     />
-    <title>A tour of Blood</title>
+    <meta name="theme-color" content="#0a0506" />
+    <title>The Blood Book</title>
     <link
       rel="icon"
       type="image/svg+xml"
@@ -36,7 +37,7 @@
   </head>
   <body>
     <header>
-      <a class="brand" href="#start" aria-label="Blood home"
+      <a class="brand" href="#start" aria-label="The Blood Book"
         ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 47" aria-hidden="true">
           <text
             x="5"
@@ -78,7 +79,7 @@
     </header>
     <div class="shell">
       <aside>
-        <a class="brand" href="#start" aria-label="Blood home"
+        <a class="brand" href="#start" aria-label="The Blood Book"
           ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 47" aria-hidden="true">
             <text
               x="5"
@@ -115,7 +116,7 @@
               />
             </g>
           </svg></button
-        ><button id="search" aria-label="Search lessons">
+        ><button id="search" aria-label="Search the book">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6">
             <circle cx="7" cy="7" r="5" />
             <path d="m11 11 4 4" /></svg
@@ -142,11 +143,11 @@
           <a href="https://github.com/kamellperry/blood-tour">Community guide</a></span
         >
       </aside>
-      <main></main>
+      <main tabindex="-1"></main>
     </div>
-    <dialog>
+    <dialog aria-label="Search the book">
       <div class="spread">
-        <input aria-label="Find lessons" placeholder="Try interpolation, mut, or Vec…" /><button
+        <input aria-label="Search the book" placeholder="Try interpolation, mut, or Vec…" /><button
           id="close"
         >
           Esc
@@ -154,7 +155,9 @@
       </div>
       <div id="results"></div>
     </dialog>
-    <noscript>Enable JavaScript to read the tour and run Blood examples in your browser.</noscript>
+    <noscript
+      >Enable JavaScript to read The Blood Book and run Blood examples in your browser.</noscript
+    >
     <script type="module" src="./app.js"></script>
   </body>
 </html>

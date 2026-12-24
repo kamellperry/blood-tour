@@ -1,429 +1,313 @@
-export const setup = {
-  install: {
+import { editor, listing, program, shell, table } from './pages.js'
+
+const print = 'std.sys.Stdio.write_out'
+const greeting = `pub fn greet() -> str {
+    "hello from timer\\n"
+}`
+const greetTest = `test "greets" {
+    assert greet() == "hello from timer\\n"
+}`
+const generated = `namespace timer
+
+${greeting}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    ${print}(greet())?
+}
+
+${greetTest}
+`
+
+export const gettingStarted = [
+  {
+    slug: 'hello-blood',
+    title: 'Hello, world!',
+    intro:
+      'Choose **Run**. The program prints “Hello, world!” below the editor. Replace “world” with your name and run it again.',
+    code: program('std.sys.Stdio.write_out(\n    "Hello, world!\\n"\n)?', '', '', 'timer'),
+    output: 'Hello, world!',
+    keywords: 'print println std.sys.Stdio.write_out console.log start blank file',
+    sections: [
+      ['', editor],
+      [
+        'Where does the program start?',
+        'Start reading at `main`. A function is a group of instructions with a name. Blood calls this one when the program starts. The empty parentheses mean that the caller passes in no values.',
+        'Inside the last pair of braces, one instruction does the work. It calls a second function, `write_out`. The text between the quotes is a string. The two characters `\\n` in the source stand for one newline in the output.',
+        'Try putting `\\n` after the comma instead of the space. Now “Hello,” and your name appear on separate lines. Both came from the same call.',
+      ],
+      [
+        'Why is there so much code above one line?',
+        'A terminal can refuse a write. For example, you can send output to another program that quits before it reads everything. Blood asks you to account for that possibility.',
+        'Read `needs { std.sys.Stdio }` as “I need access to the standard input and output streams.” Here the book supplies an output window. On your computer the same code usually writes to a terminal.',
+        'The question mark after the call means “if the write fails, stop here and pass the error back.” The `fails` line names the error that can leave this function. You’ll get to choose a different response when we [handle failures](#where-to-handle-failure).',
+      ],
+      [
+        'What to write in a new file',
+        'The first line groups names under `timer`. That makes the full name of this function `timer.main`. The word `fn` introduces the function and `pub` lets code outside its namespace use it.',
+        'We’ll use that name for a countdown timer. The first version prints a fixed message. Then you’ll make it calculate how much time is left and test what happens when it reaches zero.',
+        'You can [open a blank file](#playground/blank) and type this program yourself. To save it as a project on your computer, start with the next page.',
+      ],
+    ],
+  },
+  {
     slug: 'installation',
     title: 'Installation',
     intro:
-      'You can work through every example [in your browser](#hello-blood). Install Blood when you want to keep a project on disk, use the full standard library, or build a native executable.',
+      'Install the command-line tools to work with more than one file and build a program you can run from a terminal. The [browser editor](#hello-blood) works without an installation.',
     sections: [
       [
-        'Choose a toolchain',
-        'This book uses Blood 0.0.22. Blood is in pre-alpha, so a newer release can change syntax. If you already have Blood, check your version before installing another copy.',
-        { language: 'shell', lines: ['blood --version'] },
-        'On Apple Silicon, use macOS 15 or later with the Xcode Command Line Tools. On Linux, you need Clang 16 or later and glibc 2.27 or later. Check the [supported processors and release archives](https://github.com/anomalyco/blood/releases/tag/v0.0.22) for your machine.',
-        'On Windows 10 or 11, follow the [Windows instructions](https://github.com/anomalyco/blood/blob/v0.0.22/docs/windows-bootstrap.md). Native Windows support is experimental.',
+        'Check for an existing installation',
+        shell('blood --version'),
+        'If the first line starts with `blood 0.0.22`, go straight to [creating a project](#your-first-project). This book uses that release throughout. Blood is in pre-alpha and examples can change between releases.',
+        'If you have a different release on macOS or Linux, you can keep it. Use `blood toolchain install 0.0.22` and set `export BLOOD_TOOLCHAIN=0.0.22` in this terminal for the examples.',
+      ],
+      [
+        'What you need',
+        table(
+          ['System', 'Requirements'],
+          [
+            'Apple Silicon Mac',
+            'macOS 15 or later. Run `xcode-select --install` if you need the command line tools.',
+          ],
+          [
+            'Linux',
+            'Clang 16 or later and glibc 2.27 or later. Check the [CPU requirements](https://github.com/anomalyco/blood/tree/v0.0.22#get-started) for x86-64 or arm64.',
+          ],
+          [
+            'Windows',
+            'Windows 10 or 11 on x86-64. Use the [Windows instructions](https://github.com/anomalyco/blood/blob/v0.0.22/docs/windows-bootstrap.md) for experimental support. The shell commands below assume macOS or Linux.',
+          ],
+        ),
       ],
       [
         'Install on macOS or Linux',
-        'Download the installer into an empty folder. Read the script before running it.',
-        {
-          language: 'shell',
-          lines: [
-            'curl -fL -o install.sh \\',
-            '  https://raw.githubusercontent.com/anomalyco/blood/v0.0.22/tools/install/install.sh',
-            'less install.sh',
-          ],
-        },
-        'Press `q` to leave the viewer. The installer puts the compiler and its standard library under `~/.blood`. Add the executable directory to the current shell’s search path.',
-        {
-          language: 'shell',
-          lines: [
-            'sh install.sh --version 0.0.22',
-            'export PATH="$HOME/.blood/bin:$PATH"',
-            'blood --version',
-          ],
-        },
-        'Look for `blood 0.0.22`. If a new terminal can’t find the command, add the `export` line to your shell’s startup file, such as `~/.zshrc` for Zsh.',
-      ],
-      [
-        'Create a package',
-        'In a directory where you keep projects, choose a location with no existing `tour` folder.',
-        { language: 'shell', lines: ['blood new tour', 'cd tour', 'blood test', 'blood run'] },
-        'One test should pass. The program prints `hello from tour`. Open `package.blood` to find the entry point, `tour.main`. Then open `main.blood` and find the function named `main` under `namespace tour`.',
-        'Change the string returned by `greet` and save. Run `blood test` again. The old expectation now fails. Decide what the greeting should be, make the function and the test agree, and run `blood check` to check the rest of the package.',
+        'Open a terminal in an empty directory. Download the installer for this release and read it before you run it.',
+        shell(
+          'curl -fL -o install.sh \\\n  https://raw.githubusercontent.com/anomalyco/blood/v0.0.22/tools/install/install.sh\nless install.sh',
+        ),
+        'Press `q` to leave the viewer. If you’re happy with the script, run it. The second command tells this terminal where to look for the compiler.',
+        shell(
+          'sh install.sh --version 0.0.22\nexport PATH="$HOME/.blood/bin:$PATH"\nblood --version',
+        ),
+        'Check for `blood 0.0.22`. If a new terminal reports “command not found,” add the export line to your shell’s startup file. For Zsh, that’s `~/.zshrc`.',
+        'If you prefer a manual installation, choose the [release archive](https://github.com/anomalyco/blood/releases/tag/v0.0.22) for your processor. Keep the compiler and its `std-store` directory together. That directory contains the standard library.',
       ],
     ],
   },
-  editors: {
-    slug: 'editors',
-    title: 'Editor setup',
+  {
+    slug: 'your-first-project',
+    title: 'Create a project',
+    keywords: 'initialize init blank folder package manifest build binary commands',
     intro:
-      'Open the entire `tour` folder you created during [installation](#installation). The editor needs to see `package.blood` alongside `main.blood`. Any editor that saves plain text will do.',
+      'Choose a directory where you keep projects. The following commands create a new folder called `timer` and run the program Blood puts inside it.',
     sections: [
       [
-        'Start with a working terminal',
-        'Run these commands in the project folder, inside the editor if it has a terminal. If they work in a separate shell only, restart your editor after updating `PATH`.',
-        { language: 'shell', lines: ['blood --version', 'blood check'] },
-        'The [upstream editor files](https://github.com/anomalyco/blood/tree/v0.0.22/editors) provide syntax highlighting. To follow the steps below, extract the [source archive](https://github.com/anomalyco/blood/archive/refs/tags/v0.0.22.zip) somewhere outside your project. Open the extracted folder that contains `editors` and `compiler`. All paths below start there.',
+        '',
+        shell('blood new timer\ncd timer\nblood run'),
+        'You should see `hello from timer`. If the folder already exists, use another parent directory so you can follow along with the same name.',
+        'Open the whole `timer` folder in your editor. You’ll work with two files first. You can ignore the Git settings and `AGENTS.md`.',
       ],
       [
-        'VS Code and Cursor',
-        'The [TextMate extension](https://github.com/anomalyco/blood/tree/v0.0.22/editors/textmate) handles highlighting, brackets, and comments. With [Bun](https://bun.sh/) installed, run these commands from the extracted folder to build an extension file (VSIX).',
-        { language: 'shell', lines: ['cd editors/textmate', 'bun x @vscode/vsce package'] },
-        'In the editor’s Extensions menu, choose Install from VSIX and select the generated file. Reopen `main.blood` and check that the language mode says Blood.',
+        'How Blood finds the first function',
+        'Open `package.blood`. This file describes a package, the group of source files that Blood checks and builds together.',
+        listing(
+          'Package {\n    name: "timer"\n    version: "0.1.0"\n    entry: "timer.main"\n}',
+          'package.blood',
+        ),
+        'The entry tells `blood run` which function to call. Split `timer.main` at the dot. Look for `namespace timer`, then look for a function called `main`. The filename itself doesn’t pick the starting point.',
+        listing(generated, 'main.blood'),
+        'This time the call to `write_out` contains `greet()`. Blood calls `greet` first, then gives the text it returns to `write_out`. The last block checks the text without printing it.',
       ],
       [
-        'Zed',
-        'Open the command palette, run `zed: install dev extension`, and select `editors/zed`, the directory containing `extension.toml`. Open a `.blood` file and check the language selector.',
-        'The bundled extension provides syntax highlighting. The separate [shardmods extension](https://github.com/shardmods/zed-blood) adds language server support. Review its setup instructions before choosing it instead.',
+        'Make a change you can see',
+        'Replace `hello from timer` with `Ready` in the first string only. Save the file, then run both commands from inside the folder.',
+        shell('blood run\nblood test'),
+        'The program prints `Ready`. The test fails because it still expects the old greeting. Change the string in the assertion to `"Ready\\n"` and run `blood test` again. The result should include `passed=1`.',
+        'Keep this folder. On the next three pages, each editor shows a complete replacement for `main.blood`. To follow along locally, replace that file and leave `package.blood` alone.',
       ],
       [
-        'Neovim',
-        'Add this filetype rule to `init.lua`. Reopen `main.blood` and use `:set filetype?` to confirm that Neovim reports `blood`.',
-        { language: 'lua', lines: ['vim.filetype.add({ extension = { blood = "blood" } })'] },
-        'Use the [Neovim setup guide](https://github.com/anomalyco/blood/tree/v0.0.22/editors/nvim) to register the Tree-sitter parser.',
-      ],
-      [
-        'Language servers',
-        'If your editor accepts a custom language server, set the command to `blood`, the argument to `lsp`, and the root marker to `package.blood`. The editor starts the process. Test it by navigating from the call to `greet()` to its definition. Highlighting alone won’t make that jump work.',
+        'Build a standalone program',
+        shell('blood check\nblood build -o countdown\n./countdown'),
+        'The check looks for mistakes across the package, including code the test didn’t call. The build creates an executable. After an edit, build again to update that file. Use `blood run` during development to avoid running an old build.',
       ],
     ],
   },
-  agents: {
-    slug: 'agents',
-    title: 'Coding agents',
-    intro:
-      'Blood ships a guide for coding agents and a set of commands for asking the compiler about your project. Give your agent both so it can check a function signature before suggesting a call.',
-    sections: [
-      [
-        'Give the agent the right version',
-        'Open the package root in your coding tool. A project created by `blood new` includes `AGENTS.md`. If your tool doesn’t read it automatically, point it there. Link the [Blood skill for 0.0.22](https://github.com/anomalyco/blood/blob/v0.0.22/skills/blood/SKILL.md) or use the installed copy at `~/.blood/toolchains/v0.0.22/share/skill/SKILL.md` on macOS or Linux.',
-        'Try a read-only request first. In the project from [installation](#installation), the result should mention `tour.greet` and the test named `greets`.',
-        {
-          language: 'text',
-          lines: [
-            'Read AGENTS.md and the Blood skill for my installed version.',
-            'Run blood --version and blood show --sig tour.greet.',
-            'Explain who calls greet and what its test checks.',
-            'Leave my files unchanged.',
-          ],
-        },
-      ],
-      [
-        'Ask the compiler a narrow question',
-        'If the agent proposes a library call you don’t recognize, ask it to quote the signature from the installed toolchain. The first command lists definitions in your file. The second shows one library function. The third explains ownership rules.',
-        {
-          language: 'shell',
-          lines: [
-            'blood map --outline main.blood',
-            'blood show --sig std.text.join',
-            'blood guide ownership',
-          ],
-        },
-      ],
-      [
-        'Keep the exercise yours',
-        'For a hint, paste the diagnostic and ask the agent to explain the first error without writing a solution. For a code change, ask it to run the relevant tests and show the diff. A passing test can miss code it never calls, so finish with a package check.',
-        { language: 'shell', lines: ['blood test', 'blood check', 'blood lint'] },
-      ],
-    ],
-  },
+]
+
+const format = `priv fn duration(seconds: u64) -> str {
+    let minutes = seconds / 60
+    let rest = seconds % 60
+    "\${minutes}m \${rest}s"
+}`
+const tests = `test "less than a minute" {
+    assert duration(5) == "0m 5s"
 }
 
-export const concepts = {
-  ownership: {
-    slug: 'ownership',
-    title: 'Who owns the queue?',
-    intro:
-      'Imagine a music player with one queue. The screen needs its length. A button adds a song. At closing time, the archive takes the entire queue. Should each operation get the same access?',
-    sections: [
-      [
-        'Reading a value',
-        'A value has an owner responsible for it. The owner can lend access to a function for the duration of a call. A plain parameter is a read borrow. The caller keeps the queue, and the function can inspect its contents.',
-        {
-          language: 'blood',
-          lines: ['priv fn count(queue: Vec<str>) -> u64 { queue.len() }', 'let n = count(songs)'],
-        },
-      ],
-      [
-        'Changing a value',
-        'Appending a song needs exclusive access. The function declares `mut` and the caller agrees by writing it too. Other code can’t keep using a borrowed view into the queue while the queue changes. Growing a vector could move its contents.',
-        {
-          language: 'blood',
-          lines: ['priv fn add(mut queue: Vec<str>) { queue.push("Orbit") }', 'add(mut songs)'],
-        },
-        'When `add` returns, the caller can read the updated queue.',
-      ],
-      [
-        'Giving a value away',
-        'If the archive should own the queue, use `move`. Imagine that `archive` takes a `move queue: Vec<str>` parameter. The second line below is a deliberate error.',
-        { language: 'blood', lines: ['archive(move songs)', 'let n = count(songs)'] },
-        'Once the queue moves, the old name can no longer supply it. Count first, lend it to the archive instead, or make a separate copy if you actually need two queues. The compiler checks this at the call site.',
-      ],
-      [
-        'What about numbers?',
-        'A `u64` is a `Copy` value. Passing its value on can leave a copy behind. A vector owns storage, so a second independent vector takes an explicit clone.',
-      ],
-    ],
-  },
-  effects: {
-    slug: 'effects',
-    title: 'Reading a signature',
-    intro:
-      'A function can need a filesystem and still promise to return a string, even if the file is missing. Blood gives those two decisions separate names.',
-    sections: [
-      [
-        'What must the caller supply?',
-        {
-          language: 'blood',
-          lines: [
-            'priv fn playlist() -> str needs { std.sys.Fs } {',
-            '    std.sys.Fs.read_text("list.txt") ?? "empty"',
-            '}',
-          ],
-        },
-        '`needs` lists services this function expects its caller to provide. The caller could supply a filesystem backed by memory. The function asks for an operation, so it doesn’t have to choose the device.',
-      ],
-      [
-        'What can escape?',
-        'Reading can fail. Here `??` gives every read failure the same answer, `"empty"`. The signature has no `fails` clause because no read error escapes.',
-        'That choice loses information. If a missing playlist should be empty but an unreadable playlist should produce a warning, the caller needs to know what went wrong.',
-      ],
-      [
-        'Why the first example has both',
-        'Look again at [Hello, world!](#hello-blood). The function asks its caller to supply `Stdio`. The `?` on `write_out` passes a possible `IoError` back to that caller. One clause describes what comes in. The other describes what can go wrong on the way out.',
-      ],
-    ],
-  },
-  tasks: {
-    slug: 'task-scope',
-    title: 'Task lifetimes',
-    intro:
-      'Suppose you ask two servers for a track listing. You might need both halves of a catalog, or you might be happy with the first copy to arrive. The choice changes how you wait.',
-    sections: [
-      [
-        'When you need both answers',
-        '`all` waits for the group. The pair in [Waiting for tasks](#two-tasks-one-result) preserves which result belongs to which expression. This works well when you need both results to continue.',
-      ],
-      [
-        'When one answer is enough',
-        '`race` takes the first result, even if it’s a failure. Use `race_ok` when you need the first success. Once a winner emerges, the remaining tasks are asked to stop. Cancellation is cooperative. The enclosing scope still waits for its tasks to finish before it returns. A slow task that ignores cancellation can delay that return.',
-      ],
-      [
-        'What to check locally',
-        'The browser’s task service runs sequentially. Use a local project to experiment with timing and cancellation. The concurrency guide includes the task services and the rules for leaving a scope.',
-        { language: 'shell', lines: ['blood guide concurrency'] },
-      ],
-    ],
-  },
-  practice: {
-    slug: 'practice',
-    title: 'Build a listening queue',
-    intro:
-      'Start with a [blank file in the playground](#playground/blank). Build a queue that can answer one question for a listener. What can I play before my train arrives?',
-    sections: [
-      [
-        'Represent a song',
-        'Give a song a title and a duration in seconds. Make a list with three durations of 90, 120, and 45 seconds. Keep the songs in that order.',
-      ],
-      [
-        'Choose a rule',
-        'Play whole songs in order. Stop at the first song that would exceed the time left. With 210 seconds you can hear two songs. With 209 you can hear only the first, even though the last song would fit.',
-      ],
-      [
-        'Test the boundaries',
-        'Write a function that borrows the queue and returns a count. Check an empty queue, zero time, an exact fit, and enough time for every track. Use the same queue in two assertions. If that fails to compile, revisit [borrowing](#borrowing-a-queue).',
-      ],
-      [
-        'Add a display',
-        'Print the chosen titles and the unused time. Keep the output call outside the calculation so your tests never have to inspect a printed message.',
-        'For a second version, read the time budget from `seconds.txt`. Put just `210` in the file. Use [an in-memory filesystem](#an-in-memory-filesystem) in your test and [parse the number](#choose-who-sets-the-default). Decide what the player should do if the file is missing.',
-      ],
-    ],
-  },
-}
+test "two full minutes and five seconds" {
+    assert duration(125) == "2m 5s"
+}`
+const body = 'let text = duration(125)\nstd.sys.Stdio.write_out("$text\\n")?'
+export const displayFile = `namespace timer
 
-export const refs = [
+${format}
+`
+export const entryFile = program(body, '', tests, 'timer')
+
+export const functions = [
   {
-    title: 'Syntax at a glance',
-    intro: 'Look up the spelling of a construct, then open a working example.',
+    slug: 'starter-editor',
+    title: 'Returning a value',
+    intro:
+      'If a function returns a string, where does the string go? In the starter project there are two answers. The program prints it. The test compares it with another string.',
+    code: program(
+      'let message = greet()\nstd.sys.Stdio.write_out(message)?',
+      'priv fn greet() -> str {\n    "Ready\\n"\n}',
+      'test "the timer is ready" {\n    assert greet() == "Ready\\n"\n}',
+      'timer',
+    ),
+    output: 'Ready',
     sections: [
       [
-        'Names and values',
-        'A colon introduces a type. An equals sign supplies a value. Types can often be inferred.',
-        {
-          language: 'blood',
-          lines: [
-            'let name: str = "Orion"',
-            'let count: u64 = 7',
-            'let offset: i64 = -2',
-            'let ready: bool = count > 0',
-            'count += 1',
-            '// This is a comment',
-          ],
-        },
-        'Use `u64` for nonnegative counts, `i64` for signed arithmetic, and `f64` for floating point. Subtracting one from unsigned zero is an error in checked arithmetic. Check that an `i64` is nonnegative before converting it with `.to_u64()`. The conversion turns `-1` into the largest unsigned value. [Try a stock count](#variables-and-numbers).',
+        '',
+        'We’ve given the returned string a name. Press **Run**, then **Test**. Only one of those buttons calls `main`.',
+        editor,
       ],
       [
-        'Text',
-        'Use double quotes for a string, a dollar sign for a name, braces for an expression and two dollar signs for a literal dollar.',
-        {
-          language: 'blood',
-          lines: [
-            'let tag = "$name has $count songs"',
-            'let next = "Next: ${count + 1}\\n"',
-            'let label = "Price: $$5"',
-            'label.push(" today")',
-          ],
-        },
-        '`\\n` starts a new line. `.len()` counts UTF-8 bytes. Use `.chars()` to iterate Unicode scalar values. [Compare the two counts](#name-the-unit-you-count).',
+        'Follow the value',
+        'In `let message = greet()`, Blood evaluates the right side first. It jumps to the body of `greet` and gets back a string. The name `message` now refers to that value.',
+        'The arrow in `greet() -> str` tells the compiler what kind of value to expect. The last expression in a function is its result. You can write `return "Ready\\n"` instead when you want to leave a function early.',
+        'Add a second line containing `std.sys.Stdio.write_out(message)?` just below the first. You’ll see the greeting twice even though `main` called `greet` only once.',
       ],
       [
-        'Functions and branches',
-        {
-          language: 'blood',
-          lines: [
-            'priv fn sign(n: i64) -> str {',
-            '    if n < 0 { "negative" } else { "nonnegative" }',
-            '}',
-          ],
-        },
-        'The final expression supplies the result. An early `return` exits immediately. Use `==` for equality, `!=` for inequality, `&&` for both and `||` for either. [Use a condition](#choices-with-if).',
-      ],
-      [
-        'Repetition',
-        {
-          language: 'blood',
-          lines: [
-            'for i in 0..3 {}  // 0, 1, 2',
-            'for i in 1..=3 {}  // 1, 2, 3',
-            'while count > 0 { count -= 1 }',
-          ],
-        },
-        'The right end of `..` is excluded. `..=` includes it. `break` stops the loop. `continue` skips to the next pass. [Compare ranges](#counting-with-ranges).',
-      ],
-      [
-        'Collections',
-        {
-          language: 'blood',
-          lines: [
-            'let names: Vec<str> = []',
-            'names.push("Blue")',
-            'let first = names.get_view(0)',
-            'if first is .Some(title) {',
-            '    assert title == "Blue"',
-            '}',
-          ],
-        },
-        'Indexing starts at zero. `names[i]` traps outside the vector. `get_view` returns a borrowed value when present. `get_cloned` gives an independent copy. `Map<K,V>.lookup` returns an option. [Handle a missing item](#looking-up-an-item).',
-      ],
-      [
-        'Reading a signature',
-        { language: 'blood', lines: ['pub fn f(x: T) -> U needs { S } fails { E }'] },
-        'Read this schematic signature left to right. The exported function borrows a T, returns a U, uses service S and may fail with E. `mut x` lends write access. `move x` transfers ownership. `?` propagates a failure and `??` chooses a fallback. [Read a service declaration](#effects).',
-      ],
-      [
-        'Catching a failure',
-        'In [Propagating a failure](#where-to-handle-failure), replace the line that sets `sound` with this expression.',
-        {
-          language: 'blood',
-          lines: [
-            'let sound = try { volume(12)? } catch {',
-            '    TooLoud { level } => "Cannot play at $level"',
-            '}',
-          ],
-        },
-        'The `?` sends the failure to the surrounding `catch`. Matching `TooLoud` gives you the rejected level, so the message can say which setting failed. Change `12` to `8` and the string comes straight from `volume`.',
-      ],
-      [
-        'Function contracts',
-        'A volume control that turns the sound down by one needs a positive starting value. `requires` states what the caller must supply. `ensures` names the result and checks a promise about it when the function returns successfully.',
-        {
-          language: 'blood',
-          lines: [
-            'namespace tour',
-            '',
-            'priv fn quieter(volume: u8) -> u8',
-            '    requires volume > 0',
-            '    ensures { result => result < volume }',
-            '{',
-            '    volume - 1',
-            '}',
-            '',
-            'pub fn main() -> u8 { quieter(10) }',
-          ],
-        },
-        'Paste this program into the [playground](#playground). You should see `9`. Change `10` to `0`. Blood can prove that this call breaks the contract before it runs. Other violations can trap at runtime. For input you expect might be invalid, [return a failure](#where-to-handle-failure) so the caller can respond.',
-      ],
-      [
-        'Choosing a shape',
-        'Use a `struct` when fields coexist. Use an `enum` when only one alternative can hold. Use `Option<T>` for a value that may be absent and `fails` when a caller needs to handle an error. `match` requires all cases. [Match the states of a music player](#one-state-at-a-time).',
+        'Which function needs the terminal?',
+        'The helper only makes text. That’s why it has no `needs` or `fails` here. Keeping output in `main` also means the test can check the exact string without opening a terminal.',
+        'We changed the helper to `priv` because we’ll only call it inside this package and namespace. You’ll see what that allows when you [add a second file](#multiple-files).',
       ],
     ],
-    slug: 'syntax-at-a-glance',
   },
   {
-    title: 'Tools and diagnostics',
+    slug: 'functions-and-results',
+    title: 'Function parameters',
     intro:
-      'Run these from the folder containing package.blood. Replace the example names with your own.',
+      'Replace the fixed greeting with a function that can display any number of seconds. Start with a small goal. Given the number 5, return the text “5s”.',
+    code: program(
+      'let text = duration(5)\nstd.sys.Stdio.write_out("$text\\n")?',
+      'priv fn duration(seconds: u64) -> str {\n    "\${seconds}s"\n}',
+      'test "five seconds" {\n    assert duration(5) == "5s"\n}',
+      'timer',
+    ),
+    output: '5s',
     sections: [
+      ['', editor],
       [
-        'Edit and verify',
-        {
-          language: 'shell',
-          lines: [
-            'blood run',
-            'blood test',
-            'blood test -k "duration"',
-            'blood check',
-            'blood lint',
-            'blood build',
-          ],
-        },
-        'A filtered test run with no matches exits with code 2. If the summary says cached, Blood reused a previous verdict. Check still matters because a test may never reach your entry point.',
+        'Give the input a name',
+        'The name inside the parentheses, `seconds`, is a parameter. Each call supplies its own value. Change `duration(5)` in `main` to `duration(125)`. The program now prints `125s` and the test still checks five seconds.',
+        'The colon separates the name from its type. A `u64` is a whole number that can be zero or positive. It uses 64 bits of storage. Try calling the function with `"5"`. The compiler refuses because the quotes turn the digit into text.',
       ],
       [
-        'Explore a package',
-        {
-          language: 'shell',
-          lines: [
-            'blood map --outline main.blood',
-            'blood show --sig std.text.join',
-            'blood show --callers tour.main',
-            'blood guide list',
-            'blood guide std',
-          ],
-        },
-        'A name like `tour.main` is a fully qualified path. Use the name after `namespace` plus the function name. An entry point may have no code callers.',
-      ],
-      [
-        'Common mistakes',
-        'Unknown name? Check the namespace, spelling and visibility. Blood uses dots between path segments. A field is `item.name`, while a method call has parentheses, as in `items.len()`.',
-        'A type can’t be inferred? Give one binding a type, such as `let n: u64 = 0`. A string prints `.name` literally? Put the whole path inside the interpolation braces.',
-        'A moved value is unavailable? Find the last `move` or consuming loop. Borrow if the callee only reads. Clone only when two independent owners really need the data.',
-        'An unhandled failure? Decide whether the caller should know. Use `?` with the appropriate `fails` declaration or choose a meaningful local fallback.',
-      ],
-      [
-        'Package boundaries',
-        'When splitting a file, keep the same namespace for related definitions. Reserve `pub` for the surface you intend to expose. A workspace groups packages with `workspace.blood`. Each package still owns its manifest.',
-        {
-          language: 'shell',
-          lines: ['blood guide packages', 'blood pkg --help', 'blood toolchain list'],
-        },
+        'Put the number into a string',
+        'The dollar sign asks Blood to insert a value into the string. In `${seconds}s` the braces mark where the name ends and the letter s begins. Without them, Blood would look for a variable called `secondss`.',
+        'The caller decides whether to add a newline. This lets another caller use the duration in the middle of a sentence. Change the message in `main` to `"Time left: $text\\n"` to see the difference.',
       ],
     ],
-    slug: 'tools-and-diagnostics',
   },
   {
-    slug: 'how-the-tour-works',
-    title: 'Running in the browser',
+    slug: 'writing-your-first-test',
+    title: 'Let a test guide the change',
+    keywords: 'test driven development TDD failing assert unit test',
     intro:
-      'Run starts `main`. Test runs the named test blocks in your file. Use Ctrl+Enter or Command+Enter in the editor to run the program again.',
+      'A display that says “125s” makes you do the arithmetic. Let’s show “2m 5s” instead. Write down what you want for five seconds too, so both cases use the same format.',
+    code: program(
+      body,
+      'priv fn duration(seconds: u64) -> str {\n    "0m \${seconds}s"\n}',
+      tests.split('\n\n')[0],
+      'timer',
+    ),
+    output: '0m 125s',
     sections: [
       [
-        'What runs on your device',
-        'You can run the original examples right away. When you open a lesson with an editor or the playground, the browser prepares the Blood compiler in the background (about 12 MB). If your browser reports that Data Saver is on, the download waits until you run an edit or a test.',
-        'The browser saves the compiler in pieces so you can leave and pick up where you left off. If your browser blocks or clears site storage, it may need to download the compiler again. Your code stays on your device.',
-        'Use `namespace tour` and a public `main` function in a single file. The playground uses the same small library as the lessons. It captures standard output, stores files in memory, and runs tasks sequentially. Programs have a step limit. Use a [local project](#installation) for the full library, multiple files, native services, and parallel execution.',
+        'Start with one passing test',
+        'The first change adds a fixed `0m` to the old answer. Press **Test**. Blood runs the block named “less than a minute.” An assertion fails if the expression after `assert` is false. Here `==` compares the two strings.',
+        editor,
       ],
       [
-        'Keep your work',
-        'The browser remembers each lesson and your [playground](#playground) separately when site storage is available. Clearing site data clears those drafts. Open a lesson in the playground to experiment on a separate copy. To bring over later changes, reset the copy. Use Download to keep `main.blood` outside the browser.',
-        'The offline edition includes the compiler and the original examples. The download leaves your drafts in this browser. Save each edited file separately.',
+        'Expose the mistake',
+        'Press **Run**. The test passed, but the program prints `0m 125s`. Add this second test at the bottom of the editor, outside the other braces.',
+        listing(tests.split('\n\n')[1]),
+        'Press **Test** again. Look for the name of the second test in the error. A syntax error would mean Blood couldn’t run your test yet. An assertion failure means you’ve reproduced the bug.',
       ],
       [
-        'Read an error',
-        'In `main.blood:4:9`, the first number is the line and the second is the column. The editor highlights that spot. On narrow screens a long line can wrap over several rows. If the compiler reports a missing delimiter, check where the surrounding parentheses or braces begin. For a moved value, trace back to the call that took ownership.',
-        'Some errors give a function name and an expression number. The number identifies an expression inside the compiler. Search for the function in your file before looking for the problem.',
+        'Fix the calculation',
+        'Replace the entire `duration` function with this version. Leave both tests in place.',
+        listing(format),
+        'Dividing two whole numbers with `/` gives the number of complete minutes. The remainder operator `%` gives the seconds left over. For 125 seconds, two minutes use up 120 and leave five.',
+        'Run the tests, then run the program. Both checks should pass and the display should say `2m 5s`. Add one more assertion for exactly 60 seconds before moving any code into another file. What should the seconds part be?',
+      ],
+    ],
+  },
+  {
+    slug: 'multiple-files',
+    title: 'Add a second file',
+    keywords: 'export function import module file split private pub priv same namespace',
+    intro:
+      'You can move a function into another file without changing how you call it. Blood looks at the package and the namespace when it resolves the name.',
+    sections: [
+      [
+        'Move the function, then run the tests',
+        'Use your local [timer project](#your-first-project). The browser editor works with one file at a time. Create `display.blood` next to `main.blood`. Move the whole `duration` function into it and add the namespace at the top.',
+        listing(displayFile, 'display.blood'),
+        'Leave the call and the tests in `main.blood`. If you’re starting here, these two files and the original `package.blood` are all you need.',
+        listing(entryFile, 'main.blood'),
+        shell('blood test\nblood run'),
+        'Both tests should pass. The program should still print `2m 5s`. If you see a duplicate definition, check that you moved the function instead of leaving a copy in each file.',
+      ],
+      [
+        'Why there’s no import',
+        'Both files are part of the same package. Both begin with `namespace timer`. When Blood sees `duration(125)`, it can find `timer.duration` in either file. You don’t register the file in the manifest or call `display.duration`.',
+        'A private function like this one can be called from sibling files in the same namespace. A private method attached to a type has a narrower rule. It stays in the file where you define it.',
+        'Rename `display.blood` to `format.blood` and run the tests again. Nothing about the name `timer.duration` changed. Rename the file back for the next page.',
+      ],
+    ],
+  },
+  {
+    slug: 'namespaces',
+    title: 'Export a function',
+    keywords:
+      'how to import export functions modules namespace visibility private public pub fn priv',
+    intro:
+      'Suppose two parts of your package both need a function called `duration`. Give each its own namespace. Callers can then say which one they mean.',
+    sections: [
+      [
+        'Try crossing the boundary',
+        'In the [two-file project](#multiple-files), change the first line of `display.blood` to `namespace timer.display`. Keep `priv` for now. In `main.blood` change every call, including the calls in tests, to `timer.display.duration(...)`. Keep the original numbers inside the parentheses.',
+        shell('blood check'),
+        'Blood reports that the function is private. Naming it precisely solves the lookup problem, but the function still belongs to another namespace.',
+      ],
+      [
+        'Make it public',
+        'Change only `priv` to `pub` in the declaration. The completed file looks like this.',
+        listing(
+          displayFile
+            .replace('namespace timer', 'namespace timer.display')
+            .replace('priv fn', 'pub fn'),
+          'display.blood',
+        ),
+        listing(entryFile.replaceAll('duration(', 'timer.display.duration('), 'main.blood'),
+        shell('blood check\nblood test\nblood run'),
+        'The two tests pass again. There’s no separate export list. A lowercase name can be public, and a capital letter doesn’t make a private name public.',
+      ],
+      [
+        'Which should you choose?',
+        table(
+          ['Where is the caller?', 'Declaration and call'],
+          [
+            'Same file or sibling file in the same package and namespace',
+            '`priv fn duration` and `duration(125)`',
+          ],
+          ['Another namespace', '`pub fn duration` and `timer.display.duration(125)`'],
+          ['Another package', 'Declare a [dependency](#packages), then use the public name.'],
+        ),
+        'For this timer, a second file is enough. Use a separate namespace when you want callers to distinguish two groups of names. Write visibility explicitly. Blood 0.0.22 still accepts a bare function declaration as public.',
       ],
     ],
   },

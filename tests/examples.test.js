@@ -1,5 +1,6 @@
 import { test, expect } from 'bun:test'
 import { lessons } from '../src/lessons.js'
+import { methodPages } from '../src/reference.js'
 import { programs } from '../src/programs.js'
 import { runWasm } from '../src/wasm.js'
 import { evaluate } from '../src/compiler.js'
@@ -24,72 +25,77 @@ function example(slug) {
   return lessons.find((p) => p.slug === slug).code
 }
 test('edits change output', () => {
-  const code = example('variables-and-numbers').replace(
-    'stock += delivery',
-    'stock += delivery\n stock -= 3',
+  expect(run(example('variables-and-numbers').replace('= 10', '= 14'))).toBe('Start 14, left 13')
+  expect(run(example('strings-and-interpolation').replace('= 65', '= 121'))).toBe(
+    'Time left: 2m 1s',
   )
-  expect(run(code)).toBe('14 records')
-  expect(run(example('strings-and-interpolation').replace('* copies', '* copies + 4'))).toContain(
-    '$22',
+  expect(run(example('hello-blood').replace('Hello, world!', 'Hello,\\nworld!'))).toBe(
+    'Hello,\nworld!',
   )
-  expect(run(example('hello-blood').replace('Hello, world!', 'Welcome to Side B!\\n9 to 5'))).toBe(
-    'Welcome to Side B!\n9 to 5',
-  )
-  expect(
-    run(
-      example('counting-with-ranges')
-        .replace('1..=count', '0..count')
-        .replace('$track', '${track+1}'),
-    ),
-  ).toBe('Track 1\nTrack 2\nTrack 3\nTrack 4')
+  expect(run(example('counting-with-ranges').replace('0..3', '1..=3'))).toBe('1 |\n2 ||\n3 |||')
 })
+
+test('add a second test, see it fail, and repair the function in the browser', () => {
+  const p = lessons.find((p) => p.slug === 'writing-your-first-test')
+  const [test, fix] = p.sections
+    .flat()
+    .filter((b) => b.lines)
+    .map((b) => b.lines.join('\n'))
+  expect(run(p.code, 'test')).toContain('✓ less than a minute')
+  const failing = p.code + '\n' + test
+  expect(() => run(failing, 'test')).toThrow(/two full minutes/)
+  const fixed = failing.replace(/priv fn duration[^]*?\n}/, fix)
+  expect(run(fixed, 'test')).toContain('✓ two full minutes')
+  expect(run(fixed)).toBe('2m 5s')
+})
+
 test('errors point back to the edited program', () => {
-  expect(() => run(example('moving-a-string').replace('move copy', 'move title'))).toThrow(
-    /mov|consum/i,
+  expect(() => run(example('moving-a-string').replace('move copy', 'move header'))).toThrow(
+    'use_after_move',
   )
-  expect(() => run(example('borrowing-a-queue').replace('mut songs', 'songs'))).toThrow('mut')
   expect(() =>
-    run(example('one-state-at-a-time').replace('Stopped', 'Paused { track: u64 }\n Stopped')),
-  ).toThrow(/exhaust|Paused|arm/i)
-  expect(() => run(example('writing-your-first-test').replace('* 60', '* 61'), 'test')).toThrow(
-    /assert/i,
+    run(example('borrowing-a-queue').replace('extend(mut jobs,', 'extend(jobs,')),
+  ).toThrow('convention_mismatch')
+  const preview = example('borrow-for-a-preview').replace(
+    'let level = first_word(line)',
+    'let level = first_word(line)\n        logs.push("wait")',
   )
+  expect(() => run(preview)).toThrow('live_view')
+  expect(() =>
+    run(example('one-state-at-a-time').replace('    Done', '    Stopped\n    Done')),
+  ).toThrow(/exhaust|Stopped|arm/i)
   expect(() => run(example('test-the-promise').replace('full + 1', 'full'), 'test')).toThrow(
     /assert/i,
   )
-  expect(() =>
-    run(
-      'namespace tour\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } { missing() }',
-    ),
-  ).toThrow(/missing|unresolved|unknown/i)
-  expect(() =>
-    run(
-      'namespace tour\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } { while true {} }',
-    ),
-  ).toThrow(/step|budget/i)
+  expect(() => run('namespace tour\npub fn main() { missing() }')).toThrow(
+    /missing|unresolved|unknown/i,
+  )
+  expect(() => run('namespace tour\npub fn main() { while true {} }')).toThrow(/step|budget/i)
 })
-test('follow-up exercises', () => {
-  expect(
-    run(example('protect-a-rule-with-a-constructor').replace('min(n, 100)', 'clamp(n, 10, 90)')),
-  ).toBe('90%')
-  expect(run(example('choose-who-sets-the-default').replace('oops', '18446744073709551616'))).toBe(
-    'Page 12, accepted false',
+
+test('boundaries in the chapter experiments', () => {
+  const parse = example('choose-who-sets-the-default')
+  expect(run(parse.replace('12s', '18446744073709551616'))).toBe('Number too large')
+  expect(run(parse.replace('12s', ' 0 '))).toBe('Starting a 0s timer')
+  expect(run(example('name-the-unit-you-count').replace('boundary(4)', 'boundary(5)'))).toContain(
+    'Prefix: café',
   )
-  expect(run(example('choose-who-sets-the-default').replace('oops', ' 0 '))).toBe(
-    'Page 0, accepted true',
-  )
-  expect(run(example('name-the-unit-you-count').replace('caf\\u{e9}', 'cafe\\u{301}'))).toBe(
-    '6 bytes, 5 scalars',
-  )
-  expect(run(example('looking-up-an-item').replace('= 2', '= 1'))).toBe('Playing Nightfall')
+  expect(run(example('looking-up-an-item').replace('= [0, 60]', '= []'))).toBe('No saved times')
+  expect(run(example('growing-a-vector').replace('[10, 20]', '[]'))).toBe('Count: 1\n45s')
   expect(
     run(
       example('an-in-memory-filesystem').replace(
-        'std.sys.write_text',
-        'std.sys.Stdio.write_out("${playlist()}\\n")?\n std.sys.write_text',
+        '        std.sys.write_text("preset.txt", "90")?',
+        '',
       ),
     ),
-  ).toBe('empty\nOrbit')
+  ).toBe('Saved: unavailable')
+})
+
+test('each reference example offered in the playground runs in isolation', () => {
+  for (const page of methodPages.filter((p) => p.code)) {
+    expect(run(page.code, 'test'), page.slug).toBe('✓ ' + page.title)
+  }
 })
 
 test('compiler checks return types and runs an arbitrary entry', () => {

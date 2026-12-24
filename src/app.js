@@ -1,22 +1,24 @@
 import { home, playground, chapters, pages, bySlug } from './guide.js'
+import { methodPages } from './reference.js'
+import { listing } from './pages.js'
+import { search } from './search.js'
+import earlierLessons from './previous.json'
 import { execute, warmup } from './runner.js'
 import { esc, color } from './highlight.js'
 
 const $ = (s) => document.querySelector(s)
-const searchable = [home, playground, ...pages]
 function fmt(s) {
   return s.replace(
-    /`([^`]+)`|\[([^\]]+)\]\(((?:#|https:\/\/)[^)]+)\)|[<>&"]/g,
-    (raw, code, label, href) => {
-      if (code)
-        return '<code>' + color(code, code.startsWith('blood ') ? 'shell' : 'blood') + '</code>'
+    /`([^`]+)`|\[([^\]]+)\]\(((?:#|https:\/\/)[^)]+)\)|\*\*([^*]+)\*\*|[<>&"]/g,
+    (raw, code, label, href, bold) => {
+      if (code) return '<code>' + esc(code) + '</code>'
       if (href) return '<a href="' + esc(href) + '">' + esc(label) + '</a>'
+      if (bold) return '<strong>' + esc(bold) + '</strong>'
       return esc(raw)
     },
   )
 }
-const bundled = new Set(pages.filter((page) => page.code).map((page) => page.code))
-const engine = (code) => (bundled.has(code) ? 'WebAssembly' : 'Blood VM')
+
 const memory = new Map()
 function get(k) {
   try {
@@ -37,13 +39,15 @@ function save(k, v) {
 if (!/Mac|iPhone|iPad/.test(navigator.platform)) $('kbd').textContent = 'Ctrl K'
 let current
 const nav = $('nav')
-const done = (page) => get(page.slug + ':done') === '1'
+const bookKey = (page) => 'book/' + page.slug
+const done = (page) => get(bookKey(page) + ':done') === '1'
 
 function sidebar() {
+  const activeSlug = current.method ? 'vec-methods' : current.slug
   const opened = [...nav.querySelectorAll('details')].map((d) => d.open)
   nav.innerHTML = chapters
     .map(({ title, pages }, i) => {
-      const active = pages.some((page) => page.slug === current.slug)
+      const active = pages.some((page) => page.slug === activeSlug)
       return (
         '<details ' +
         (active || (opened[i] ?? i === 0) ? 'open' : '') +
@@ -56,7 +60,7 @@ function sidebar() {
               '<a href="#' +
               page.slug +
               '"' +
-              (page.slug === current.slug ? ' class="active" aria-current="page"' : '') +
+              (page.slug === activeSlug ? ' class="active" aria-current="page"' : '') +
               '>' +
               page.title +
               (done(page) ? '<i aria-label="Completed">✓</i>' : '') +
@@ -87,7 +91,7 @@ function contents() {
     '</h1><p>' +
     home.intro +
     '</p>' +
-    '<p>Follow a record shop from its first sale to a working playlist. Run each example in your browser.</p>' +
+    '<p>If you’ve used variables, functions and loops, you know enough to start. You can run the first example in this browser. You’ll need a terminal when you start working with several files.</p>' +
     '<div class="entry-links"><a href="#hello-blood">Write your first program →</a><a href="#installation">Install Blood</a></div></div>' +
     '<ol class="chapters">' +
     chapters
@@ -117,14 +121,32 @@ const drafts = [
     code: 'namespace tour\n\npriv fn double(n: u64) -> u64 {\n    n * 2\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    std.sys.Stdio.write_out("${double(21)}\\n")?\n}\n\ntest "double a number" {\n    assert double(21) == 42\n}\n',
   },
 ]
-function openPlayground(slug) {
-  const choices = [...drafts]
-  for (const page of pages) {
-    const key = 'playground/' + page.slug
-    if (page.code && (key === slug || get(key) != null)) {
-      choices.push({ slug: key, title: page.title, code: get(page.slug) ?? page.code })
+function archivedDrafts() {
+  const edits = []
+  for (const page of earlierLessons) {
+    const key = 'playground/archive/' + page.slug
+    const code = get(page.slug) ?? (page.slug === 'starter-editor' ? get('start') : null)
+    if ((code != null && code !== page.code) || get(key) != null) {
+      edits.push({ slug: key, title: 'Earlier draft · ' + page.title, code: code ?? page.code })
     }
   }
+  return edits
+}
+
+function openPlayground(slug) {
+  const choices = [...drafts]
+  for (const page of [...pages, ...methodPages]) {
+    const key = 'playground/' + page.slug
+    if (page.code && (key === slug || get(key) != null)) {
+      choices.push({
+        slug: key,
+        title: page.title,
+        code: get(bookKey(page)) ?? page.code,
+        from: page,
+      })
+    }
+  }
+  choices.push(...archivedDrafts())
   const draft = choices.find((d) => d.slug === slug) ?? choices[0]
   $('main').innerHTML =
     '<article class="playground"><h1>Playground</h1>' +
@@ -144,8 +166,8 @@ function openPlayground(slug) {
     '</select><span id="saved"></span></div>' +
     lab(true) +
     '<div class="links"><a href="#syntax-at-a-glance">Syntax reference</a><a href="#how-the-tour-works">Browser limits</a>' +
-    (bySlug.has(slug.split('/')[1])
-      ? '<a href="#' + slug.split('/')[1] + '">Return to lesson</a>'
+    (draft.from
+      ? '<a href="#' + draft.from.slug + '">Back to ' + esc(draft.from.title) + '</a>'
       : '') +
     '</div></article>'
   $('.drafts select').onchange = (e) => {
@@ -187,8 +209,8 @@ function enableCopy(button) {
   }
 }
 
-function snippet({ language, lines }) {
-  return (
+function snippet({ language, lines, file }) {
+  const code =
     '<div class="snippet"><pre data-language="' +
     language +
     '">' +
@@ -196,7 +218,7 @@ function snippet({ language, lines }) {
     '</pre>' +
     copyButton +
     '</div>'
-  )
+  return file ? '<figure><figcaption>' + esc(file) + '</figcaption>' + code + '</figure>' : code
 }
 function lab(play) {
   const extra = play ? '<button id="download">Download</button>' : ''
@@ -216,9 +238,9 @@ function lab(play) {
     </div>
     <div class="controls">
       <button class="primary" title="Run program (Ctrl or ⌘ Enter)" data-mode="run">Run</button>
-      <button data-mode="test">Test</button>${fork}<a href="#how-the-tour-works" id="engine"></a>
+      <button data-mode="test">Test</button>${fork}
     </div>
-    <div class="output" aria-live="polite"><label></label><pre></pre></div>
+    <div class="output" aria-live="polite" hidden><label></label><pre></pre></div>
   </div>`
 }
 function editor(p, play) {
@@ -230,10 +252,12 @@ function editor(p, play) {
     label = out.querySelector('label'),
     result = out.querySelector('pre')
   let previous
-  const saved = get(p.slug) ?? (p.slug === 'starter-editor' ? get('start') : null)
-  const oldHello =
-    'namespace tour\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    std.sys.Stdio.write_out("Welcome to Side A!\\n")?\n}\n'
-  area.value = p.slug === 'hello-blood' && saved === oldHello ? p.code : (saved ?? p.code)
+  const key = play ? p.slug : bookKey(p)
+  const saved = get(key)
+  const oldDefault = earlierLessons.find((x) => x.slug === 'hello-blood').code
+  area.value = p.slug === 'playground' && saved === oldDefault ? p.code : (saved ?? p.code)
+  const runButton = $('[data-mode=run]')
+  const testButton = $('[data-mode=test]')
   if (play) {
     $('#download').onclick = () => {
       const link = document.createElement('a')
@@ -263,30 +287,24 @@ function editor(p, play) {
     nums.textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n')
     resize()
     align()
-    const stored = save(p.slug, area.value)
-    if (play) $('#saved').textContent = stored ? 'Saved in this browser' : 'Kept in this tab only'
-
-    $('[data-mode=test]').hidden = !/\btest\s+"/.test(area.value)
-    $('#reset').disabled = area.value === p.code && previous == null
     if (play) {
-      label.textContent = 'Output'
-      result.textContent = area.value.trim()
-        ? 'Run the program to see its output.'
-        : 'Start with a namespace and a main function.'
-      $('#engine').textContent = engine(area.value)
-      out.classList.remove('bad')
-      return
-    }
-    label.textContent = 'Expected'
-    result.textContent = p.output
+      $('#saved').textContent = save(key, area.value)
+        ? 'Saved in this browser'
+        : 'Kept in this tab only'
+    } else if (area.value !== p.code || get(key) != null) save(key, area.value)
+    const tests = /^\s*test\s+"/m.test(area.value)
+    const testOnly = tests && !/\bfn\s+main\s*\(/.test(area.value)
+    testButton.hidden = !tests
+    testButton.classList.toggle('primary', testOnly)
+    runButton.hidden = testOnly
+    $('#reset').disabled = area.value === p.code && previous == null
+    out.hidden = true
+    label.textContent = ''
+    result.textContent = ''
     out.classList.remove('bad')
-    $('#engine').textContent = engine(area.value)
-    if (area.value !== p.code) {
-      label.textContent = 'Output'
-      result.textContent = 'Press Run to see your changes.'
-    }
   }
   area.oninput = () => {
+    previous = null
     update()
     $('#reset').textContent = 'Reset'
   }
@@ -314,7 +332,8 @@ function editor(p, play) {
     }
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
       e.preventDefault()
-      $('[data-mode=run]').click()
+      const action = runButton.hidden ? testButton : runButton
+      action.click()
     }
   }
 
@@ -350,12 +369,12 @@ function editor(p, play) {
       (b.onclick = async () => {
         let code = area.value,
           mode = b.dataset.mode
-        $('#engine').textContent = mode === 'test' ? 'Blood VM' : engine(code)
+        out.hidden = false
         panel.classList.add('busy')
         pre.innerHTML = color(code)
         buttons.forEach((x) => (x.disabled = true))
         label.textContent = 'Output'
-        result.textContent = 'Working…'
+        result.textContent = mode === 'run' ? 'Running…' : 'Running tests…'
         out.classList.remove('bad')
         try {
           const text = await execute(code, mode, (message) => {
@@ -379,79 +398,156 @@ function editor(p, play) {
       }),
   )
 }
-function lesson(p) {
-  const base = 'https://github.com/anomalyco/blood/blob/v0.0.22/'
-  const guide =
-    base +
-    (['std', 'overview'].includes(p.topic)
-      ? 'skills/blood/SKILL.md'
-      : 'docs/guide/' + p.topic + '.md')
-  return (
-    lab(false) +
-    p.paragraphs.map((s) => '<p>' + fmt(s) + '</p>').join('') +
-    '<section class="try"><h2>Exercise</h2><p>' +
-    fmt(p.task) +
-    '</p><details><summary>Show hint</summary><p>' +
-    fmt(p.hint) +
-    '</p></details></section>' +
-    '<div class="links"><a href="#syntax-at-a-glance">Syntax reference</a><a target="_blank" rel="noopener" href="' +
-    guide +
-    '">Blood documentation</a></div>'
-  )
-}
-function guidePage(p) {
-  let html = p.sections
-    .map(
-      ([h, ...items]) =>
-        '<section><h2>' +
-        h +
-        '</h2>' +
-        items.map((t) => (typeof t !== 'string' ? snippet(t) : '<p>' + fmt(t) + '</p>')).join('') +
-        '</section>',
-    )
+function renderTable([head, ...rows]) {
+  const header = head.map((t) => '<th scope="col">' + fmt(t) + '</th>').join('')
+  const body = rows
+    .map((row) => '<tr>' + row.map((t) => '<td>' + fmt(t) + '</td>').join('') + '</tr>')
     .join('')
-  if (p.slug === 'how-the-tour-works' && location.protocol !== 'file:') {
-    html +=
-      '<div class="links"><a href="./offline.html" download="A Tour of Blood.html">Download the offline tour</a></div>'
-  }
-  return html
+  return '<table><thead><tr>' + header + '</tr></thead><tbody>' + body + '</tbody></table>'
 }
+
+function block(item) {
+  if (typeof item === 'string') return '<p>' + fmt(item) + '</p>'
+  if (item.editor) return lab(false)
+  if (item.rows) return renderTable(item.rows)
+  if (item.methods) return methodFilters()
+  if (item.offline)
+    return location.protocol === 'file:'
+      ? ''
+      : '<p><a href="./offline.html" download="The Blood Book.html">Download The Blood Book for offline use</a></p>'
+  return snippet(item)
+}
+
+const groups = [...new Set(methodPages.map((p) => p.method.group))]
+function methodFilters() {
+  return `<div class="method-filters">
+    <input type="search" aria-label="Search Vec functions" placeholder="Find a name or operation">
+    <select aria-label="Filter by operation"><option value="">All operations</option>${groups.map((g) => '<option>' + esc(g) + '</option>').join('')}</select>
+    </div><div id="method-count" role="status"></div><div id="methods"></div>`
+}
+let methodQuery = ''
+let methodGroup = ''
+function showMethods() {
+  const term = $('.method-filters input')
+  const group = $('.method-filters select')
+  term.value = methodQuery
+  group.value = methodGroup
+  function update() {
+    methodQuery = term.value
+    methodGroup = group.value
+    const words = methodQuery
+      .trim()
+      .toLowerCase()
+      .replace(/^(std\.)?vec\./, '')
+      .split(/\s+/)
+    const matches = methodPages.filter(
+      ({ method: m }) =>
+        (!methodGroup || methodGroup === m.group) &&
+        words.every((word) =>
+          (m.name + ' ' + m.group + ' ' + m.description).toLowerCase().includes(word),
+        ),
+    )
+    const exact = matches.find((p) => p.method.name === words[0])
+    const sections = groups.map((g) => {
+      const list = matches.filter((p) => p.method.group === g)
+      if (!list.length) return ''
+      if (exact && list.includes(exact))
+        list.sort((a, b) => Number(b === exact) - Number(a === exact))
+      return (
+        '<section><h2>' +
+        esc(g) +
+        '</h2>' +
+        list
+          .map(
+            ({ slug, method: m }) =>
+              '<a href="#' +
+              slug +
+              '"><code>' +
+              esc(m.name) +
+              '</code><span>' +
+              fmt(m.description.split('. ')[0]).replace(/\.$/, '') +
+              '</span></a>',
+          )
+          .join('') +
+        '</section>'
+      )
+    })
+    $('#method-count').textContent = matches.length
+      ? matches.length + ' ' + (matches.length === 1 ? 'function' : 'functions') + ' · Blood 0.0.22'
+      : 'No matches. Try a shorter name or choose All operations.'
+    $('#methods').innerHTML = sections.join('')
+  }
+  term.oninput = group.onchange = update
+  term.onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      const name = term.value
+        .trim()
+        .toLowerCase()
+        .replace(/^(std\.)?vec\./, '')
+      const named = [...document.querySelectorAll('#methods a')].find(
+        (a) => a.hash === '#vec-methods/' + name,
+      )
+      const destination = named ?? $('#methods a')
+      destination?.click()
+    }
+  }
+  update()
+}
+
+function methodPage(page) {
+  const m = page.method
+  const source = 'namespace tour\n\n' + m.source
+  const code = snippet(listing(source, 'example.blood'))
+  const how = m.browser
+    ? '<p><a href="#playground/' +
+      page.slug +
+      '">' +
+      (get('playground/' + page.slug) == null ? 'Open in playground' : 'Open saved copy') +
+      '</a> and choose <strong>Test</strong> to run this example.</p>'
+    : m.source.startsWith('test ')
+      ? block(
+          'Save this file in a [local package](#your-first-project) and run `blood test`. This function needs the full standard library.',
+        )
+      : block(
+          'Use `blood check` to check this helper in a [local package](#your-first-project). To call it, supply an open file or socket of the indicated type.',
+        )
+  $('main').innerHTML = `<article class="method-page">
+    <div class="folio"><a href="#vec-methods">← Vec reference</a><span>${esc(m.group)}</span></div>
+    <h1>${esc(page.title)}</h1><p>${fmt(m.description)}</p>
+    <div class="signature">${snippet(listing(m.signature))}</div>
+    <h2>Example</h2>${code}${how}
+    <div class="links"><a href="#growing-a-vector">Learn about vectors</a><a href="https://github.com/anomalyco/blood/blob/v0.0.22/${esc(m.file)}">Source in ${esc(m.file)}</a></div>
+    </article>`
+}
+
 function bookPage(p) {
   const i = pages.indexOf(p)
   const prev = pages[i - 1] ?? home
   const next = pages[i + 1] ?? home
-  const skip =
-    p.slug === 'hello-blood'
-      ? '<p class="skip">Staying in the browser? Continue to <a href="#variables-and-numbers">Variables and types</a>.</p>'
-      : ''
-  $('main').innerHTML =
-    '<article><div class="folio"><a href="#start">' +
-    p.chapter +
-    '</a><span>' +
-    p.number +
-    '</span></div><h1>' +
-    p.title +
-    '</h1><p>' +
-    fmt(p.intro) +
-    '</p>' +
-    (p.code ? lesson(p) : guidePage(p)) +
-    skip +
-    '<footer><a rel="prev" href="#' +
-    prev.slug +
-    '">← Previous</a><button id="complete"></button>' +
-    '<a rel="next" href="#' +
-    next.slug +
-    '">' +
-    next.title +
-    ' →</a></footer></article>'
+  const sections = p.sections
+    .map(
+      ([heading, ...items]) =>
+        '<section>' +
+        (heading ? '<h2>' + fmt(heading) + '</h2>' : '') +
+        items.map(block).join('') +
+        '</section>',
+    )
+    .join('')
+  $('main').innerHTML = `<article>
+    <div class="folio"><a href="#start">${esc(p.chapter)}</a><span>${p.number}</span></div>
+    <h1>${esc(p.title)}</h1><p>${fmt(p.intro)}</p>${sections}
+    <footer><a rel="prev" href="#${prev.slug}">${esc(prev.title)}</a>
+    <button id="complete"></button>
+    <a rel="next" href="#${next.slug}">${esc(next.title)}</a></footer></article>`
   if (p.code) editor(p, false)
+  if (p.slug === 'vec-methods') showMethods()
   const mark = $('#complete')
   function marked() {
     mark.textContent = done(p) ? '✓ Completed' : 'Mark complete'
     mark.setAttribute('aria-pressed', String(done(p)))
   }
   mark.onclick = () => {
-    save(p.slug + ':done', done(p) ? '0' : '1')
+    save(bookKey(p) + ':done', done(p) ? '0' : '1')
     marked()
     sidebar()
   }
@@ -461,7 +557,7 @@ function closeMenu() {
   $('aside').classList.remove('show')
   $('#menu').setAttribute('aria-expanded', 'false')
 }
-function render() {
+function render(event) {
   window.onresize = null
   if (dialog.open) dialog.close()
   closeMenu()
@@ -471,24 +567,18 @@ function render() {
   sidebar()
   if (current === playground) openPlayground(slug)
   else if (current === home) $('main').innerHTML = '<article>' + contents() + '</article>'
+  else if (current.method) methodPage(current)
   else bookPage(current)
 
   document.querySelectorAll('.copy').forEach(enableCopy)
+  if (event) $('main').focus({ preventScroll: true })
   window.scrollTo(0, 0)
 }
 const dialog = $('dialog'),
-  input = $('input'),
+  input = $('dialog input'),
   results = $('#results')
 function filter() {
-  let q = input.value.toLowerCase().trim(),
-    hits = searchable
-      .filter((p) =>
-        ((p.chapter || 'A tour of Blood') + ' ' + JSON.stringify(p)).toLowerCase().includes(q),
-      )
-      .sort(
-        (a, b) =>
-          Number(b.title.toLowerCase().includes(q)) - Number(a.title.toLowerCase().includes(q)),
-      )
+  const hits = search(input.value)
   results.innerHTML =
     hits
       .map(
@@ -498,9 +588,9 @@ function filter() {
           '" href="#' +
           p.slug +
           '">' +
-          p.title +
+          esc(p.title) +
           '<small>' +
-          (p.chapter || 'A tour of Blood') +
+          esc(p.chapter || home.title) +
           '</small></a>',
       )
       .join('') || '<p>No matches. Try a shorter phrase.</p>'
@@ -558,6 +648,9 @@ window.onhashchange = render
 render()
 function displayTheme(theme) {
   document.documentElement.dataset.theme = theme
+  $('meta[name=theme-color]').content = getComputedStyle(document.documentElement)
+    .getPropertyValue('--paper')
+    .trim()
   const label = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
   for (const btn of document.querySelectorAll('.theme')) {
     btn.title = label

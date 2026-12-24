@@ -1,0 +1,65 @@
+namespace std
+pub fn std.buf.filled<T>(n: u64, move x: T) -> buf<T> = @intrinsic("buf_filled")
+pub fn std.buf.pop<T: ?Discard>(mut b: buf<T>) -> T = @intrinsic("buf_pop")
+pub fn std.buf.swap<T: ?Discard>(mut b: buf<T>, i: u64, j: u64) = @intrinsic("buf_swap")
+pub fn std.buf.truncate<T>(mut b: buf<T>, len: u64) = @intrinsic("buf_truncate")
+
+pub fn std.Vec.filled<T>(n: u64, move x: T) -> Vec<T> {
+    Vec<T> { items: std.buf.filled<T>(n, move x) }
+}
+pub fn std.Vec.is_empty<T: ?Discard>(v: Vec<T>) -> bool { v.len() == 0 }
+pub fn std.Vec.pop<T: ?Discard>(mut v: Vec<T>) -> T fails { std.NotFound } {
+    if v.is_empty() { fail std.NotFound {} }
+    v.items.pop()
+}
+pub fn std.Vec.clear<T>(mut v: Vec<T>) { v.items.truncate(0) }
+pub fn std.Vec.swap<T: ?Discard>(mut v: Vec<T>, i: u64, j: u64) { v.items.swap(i, j) }
+pub fn std.Vec.get<T: std.Clone>(v: Vec<T>, i: u64) -> T fails { std.NotFound } {
+    if i >= v.len() { fail std.NotFound {} }
+    v[i].clone()
+}
+pub fn std.Vec.set<T>(mut v: Vec<T>, i: u64, move x: T) fails { std.NotFound } {
+    if i >= v.len() { fail std.NotFound {} }
+    v.items.set(i, move x)
+}
+
+pub fn std.Vec.try_pop<T: ?Discard>(mut v: Vec<T>) -> Option<T> {
+    if v.len() > 0 { .Some(v.items.pop()) } else { .None }
+}
+pub fn std.Vec.truncate<T>(mut v: Vec<T>, len: u64) { v.items.truncate(len) }
+pub fn std.Vec.reverse<T: ?Discard>(mut v: Vec<T>) {
+    let n = v.len()
+    for i in 0..(n / 2) { v.swap(i, n - 1 - i) }
+}
+pub fn std.Vec.append_cloned<T: std.Clone>(mut v: Vec<T>, more: Vec<T>) {
+    for item in more { v.push(item.clone()) }
+}
+pub fn std.Vec.append_copy<T: std.Copy>(mut v: Vec<T>, more: Vec<T>) {
+    for item in more { v.push(item.clone()) }
+}
+pub fn std.Vec.map<T: ?Discard, U: ?Discard>(v: Vec<T>, f: |T| -> U from { f }) -> Vec<U> {
+    let out: Vec<U> = []
+    for item in v { out.push(f(item)) }
+    out
+}
+pub fn std.Vec.find_index<T: ?Discard>(v: Vec<T>, pred: (T) -> bool) -> Option<u64> {
+    for i in 0..v.len() { if pred(v[i]) { return .Some(i) } }
+    .None
+}
+pub fn std.Vec.find<T: std.Clone>(v: Vec<T>, pred: |T| -> bool) -> Option<T> {
+    for item in v { if pred(item) { return .Some(item.clone()) } }
+    .None
+}
+pub fn std.Vec.all<T: ?Discard>(v: Vec<T>, pred: |T| -> bool) -> bool {
+    for item in v { if !pred(item) { return false } }
+    true
+}
+pub fn std.Vec.any<T: ?Discard>(v: Vec<T>, pred: |T| -> bool) -> bool {
+    for item in v { if pred(item) { return true } }
+    false
+}
+pub fn std.Vec.count<T: ?Discard>(v: Vec<T>, pred: |T| -> bool) -> u64 {
+    let n: u64 = 0
+    for item in v { if pred(item) { n += 1 } }
+    n
+}

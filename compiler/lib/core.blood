@@ -179,3 +179,12 @@ pub fn std.i32.to_i64(x: i32) -> i64 = @intrinsic("cast");
 pub fn std.i64.to_u32(x: i64) -> u32 = @intrinsic("cast");
 pub fn std.i64.to_u64(x: i64) -> u64 = @intrinsic("cast");
 @prelude pub enum Result<T, E> { Ok { value: T }, Err { error: E } }
+
+pub fn std.text.is_char_boundary(s: str, at: u64) -> bool {
+    at == s.len || at < s.len && (s.byte(at) & 192) != 128
+}
+pub fn std.text.floor_char_boundary(s: str, at: u64) -> u64 {
+    let end = if at < s.len { at } else { s.len }
+    while end > 0 && !s.is_char_boundary(end) { end -= 1 }
+    end
+}

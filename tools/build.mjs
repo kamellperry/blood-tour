@@ -3,12 +3,14 @@ import { mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 const cwd = resolve('.build/tour')
 await mkdir(cwd, { recursive: true })
-await Bun.write(cwd + '/package.blood', 'Package { name: "tour", entry: "tour.main" }\n')
+
 const compiler = process.env.BLOOD_BIN || 'blood'
 const version = Bun.spawnSync([compiler, '--version']).stdout.toString()
-if (!version.startsWith('blood 0.0.22 ')) throw Error('Use Blood 0.0.22 to rebuild the tour.')
+if (!version.startsWith('blood 0.0.22 ')) throw Error('Use Blood 0.0.22 to rebuild the book.')
 const modules = {}
 for (const lesson of lessons) {
+  const [, name] = /^namespace ([\w.]+)/.exec(lesson.code)
+  await Bun.write(cwd + '/package.blood', `Package { name: "${name}", entry: "${name}.main" }\n`)
   await Bun.write(cwd + '/main.blood', lesson.code)
   const cmd = [compiler, 'build', '--target', 'wasm32-wasip1', '-o', 'program.wasm']
   const result = Bun.spawnSync(cmd, { cwd })

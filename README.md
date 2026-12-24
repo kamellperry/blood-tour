@@ -1,38 +1,53 @@
-# A tour of Blood
+# The Blood Book
 
-[Read the guide](https://kamellperry.github.io/blood-tour/), [run Hello, world!](https://kamellperry.github.io/blood-tour/#hello-blood) or [open the playground](https://kamellperry.github.io/blood-tour/#playground). No installation needed.
+[Read the book](https://kamellperry.github.io/blood-tour/) · [Write a program](https://kamellperry.github.io/blood-tour/#playground) · [Look up a vector function](https://kamellperry.github.io/blood-tour/#vec-methods)
 
-This community guide follows a record shop through its first sale, then explores ownership, services, failures and concurrency. Each lesson has an exercise and a hint. The [syntax reference](https://kamellperry.github.io/blood-tour/#syntax-at-a-glance) is there when you forget how to write something.
+A community book for people learning [Blood](https://github.com/anomalyco/blood) 0.0.22. If you’ve used variables, functions and loops, you have enough background to start.
 
-## Write your own program
+## Learn by building a timer
 
-The playground offers a greeting, a blank file and a program with a test. Each has its own draft. Open a lesson in the playground to try a change without losing your place. Reset the copy to pick up later edits from the lesson. Use **Download** to save the current file as `main.blood`. Clearing site data removes saved drafts.
+Start with [Hello, world!](https://kamellperry.github.io/blood-tour/#hello-blood) in your browser. Then [create a package](https://kamellperry.github.io/blood-tour/#your-first-project), [write a test that catches a mistake](https://kamellperry.github.io/blood-tour/#writing-your-first-test) and [move a function into a second file](https://kamellperry.github.io/blood-tour/#multiple-files). The project grows into a [countdown command](https://kamellperry.github.io/blood-tour/#clock) you can run from a terminal.
 
-## How it runs
+The chapters in between explain what the compiler checks, why a borrow can become invalid and how to test code that uses files or clocks. After the timer, try [drawing a grid](https://kamellperry.github.io/blood-tour/#separate-a-message-from-its-destination), [reading keys](https://kamellperry.github.io/blood-tour/#keyboard) or [building a seat map](https://kamellperry.github.io/blood-tour/#practice).
 
-The original examples run as precompiled WebAssembly, including the playground greeting. Opening a runnable lesson or the playground starts preparing the Blood 0.0.22 checker and evaluation VM in a Web Worker. If the browser reports that Data Saver is on, the worker waits until you run an edit or a test.
+## Run examples
 
-The worker saves the compressed compiler in 512 KiB blocks in Cache Storage when available. It resumes from the last complete block with an HTTP range request and checks the assembled file against the build’s SHA-256 digest. Clearing site data or browser eviction can trigger a fresh download.
+The playground keeps separate drafts for your own program, a blank file and a program with a test. **Open in playground** copies the current example. **Download** saves the selected file as `main.blood`. Drafts and progress stay in your browser. Clearing site data removes them.
 
-The checker compiles your program to Blood’s intermediate representation, which the VM executes. Each run starts with fresh memory. Code and progress stay in your browser.
+Unchanged chapter programs run as precompiled WebAssembly. A worker prepares the Blood compiler and evaluation VM in the background when you open an editor. With Data Saver on, it waits for an edit or test to run. When Cache Storage is available, the worker keeps complete 512 KiB blocks of the compressed compiler, resumes with an HTTP range request and verifies the assembled file against the build’s SHA-256 digest.
 
-[Save the offline edition](https://kamellperry.github.io/blood-tour/offline.html) to run the examples without a connection. It includes the compiler.
+Edits and tests use Blood’s in-memory checker and VM. Each run starts with fresh memory. The browser accepts one file, captures output, runs tasks sequentially and provides a subset of the standard library. Use the local toolchain for multiple files, terminal input, your filesystem and the full library. See [Running in the browser](https://kamellperry.github.io/blood-tour/#how-the-tour-works) for the offline download and limits.
 
-The browser supports one file in the `tour` namespace. It uses a small library for the examples and captures output in memory. Tasks run sequentially. It has no access to your files or native processes. Run [Blood locally](https://github.com/anomalyco/blood#get-started) for the full standard library and multi-file projects.
+## Work on the book
 
-## Edit the guide
+- `src/guide.js` orders the chapters. Each chapter module contains prose, listings and any editable programs. `src/pages.js` builds the content blocks.
+- `src/reference.js` contains the reference pages. `src/vec.js` pairs examples with public signatures from `src/vec-signatures.json`.
+- `src/index.html`, `src/tour.css` and `src/app.js` render the reading view and playground. Keep slugs stable for bookmarks and saved drafts. `src/previous.json` records the old examples so edited copies can still be opened.
+- `compiler/lib` contains the browser library. `compiler/runner.blood` connects the checker and evaluation VM to a browser worker.
 
-Change lessons in `src/lessons.js` or the introductory and reference pages in `src/book.js`. Order the chapters in `src/guide.js`. Keep page slugs stable so bookmarks and saved work still open. The layout lives in `src/index.html`, `src/tour.css`, and `src/app.js`.
+### Preview and verify
 
-[GitHub Actions](https://github.com/kamellperry/blood-tour/actions/workflows/compiler.yml) builds the tour on a hosted Linux runner. It downloads a checksum-verified release and the matching source revision, then builds `compiler/runner.blood` inside that checkout. The runner uses Blood’s in-memory checker and VM. The workflow caches the Wasm module separately from the library in `compiler/lib`. Changes to lesson code also trigger a new build of the original programs.
-
-The workflow checks edited programs and opens the offline edition in Chrome before publishing to GitHub Pages on `main`. For a local preview, download the `browser-compiler` artifact, place `blood.wasm` in the repository root, and run the following with [Bun](https://bun.sh/).
+Download the `browser-compiler` artifact from a successful [build](https://github.com/kamellperry/blood-tour/actions/workflows/compiler.yml), extract `blood.wasm` to the repository root and install [Bun](https://bun.sh/). The browser check also needs Chrome.
 
 ```sh
 bun install --frozen-lockfile
 bun run build
+bun tools/browser.mjs
 ```
 
-Open `.build/site/offline.html` or serve `.build/site` over HTTP.
+Open `.build/site/offline.html` or serve `.build/site` over HTTP. With Blood 0.0.22 installed, check the printed project steps and vector reference separately.
 
-[Blood](https://github.com/anomalyco/blood) is a project of Anomaly. This tour is independently maintained. See the [upstream notices](notices/) for the compiler, runtime, and adapted library sources.
+```sh
+bun tools/check-book.mjs
+bun tools/vec.mjs
+```
+
+The project check creates disposable packages under `.build` and verifies the starter, deliberate failures, repairs, multi-file changes, terminal commands and expected outputs. The vector check compares the public signatures to `blood map`, runs the standalone tests and type-checks helpers that require a real descriptor. Use `bun tools/vec.mjs --refresh` only when updating that signature snapshot.
+
+If you change an editable program, rebuild `src/programs.js` with `bun run wasm` using Blood, Clang and wasm-ld, or use the `compiled-examples` artifact produced by the workflow when sources change. The browser tests check both the precompiled and edited versions.
+
+### Publishing
+
+GitHub Actions builds the compiler from pinned Blood sources with a checksum-verified release on a hosted Linux runner. It caches the compiler separately from the browser library. A successful build on `main` publishes the static site to GitHub Pages after the tests and Chrome checks pass.
+
+[Blood](https://github.com/anomalyco/blood) is a project of Anomaly. The Blood Book is independently maintained. See the [upstream notices](notices/) for the compiler, runtime and adapted library sources.

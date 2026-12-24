@@ -1,0 +1,152 @@
+[
+  {
+    "slug": "starter-editor",
+    "title": "Returning a value",
+    "code": "namespace tour\n\npub fn greet() -> str {\n    \"hello from tour\\n\"\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    std.sys.Stdio.write_out(greet())?\n}\n"
+  },
+  {
+    "slug": "hello-blood",
+    "title": "Hello, world!",
+    "code": "namespace tour\n\npub fn main()\n    needs { std.sys.Stdio }\n    fails { std.sys.IoError }\n{\n    std.sys.Stdio.write_out(\n        \"Hello, world!\\n\"\n    )?\n}\n"
+  },
+  {
+    "slug": "variables-and-numbers",
+    "title": "Variables and types",
+    "code": "namespace tour\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let stock: u64 = 12\n    let delivery = 5\n    stock += delivery\n    std.sys.Stdio.write_out(\"$stock records\\n\")?\n}\n"
+  },
+  {
+    "slug": "strings-and-interpolation",
+    "title": "Strings and interpolation",
+    "code": "namespace tour\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let title: str = \"Blue Hour\"\n    let copies: u64 = 2\n    let price: u64 = 9\n    let line = \"$title ($copies copies): $$${price * copies}\\n\"\n    std.sys.Stdio.write_out(line)?\n}\n"
+  },
+  {
+    "slug": "functions-and-results",
+    "title": "Function parameters",
+    "code": "namespace tour\n\npriv fn seconds(minutes: u64, extra: u64) -> u64 {\n    minutes * 60 + extra\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let duration = seconds(3, 15)\n    std.sys.Stdio.write_out(\"$duration seconds\\n\")?\n}\n"
+  },
+  {
+    "slug": "choices-with-if",
+    "title": "Conditions and if",
+    "code": "namespace tour\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let duration: u64 = 195\n    let remaining: u64 = 195\n    let fits: bool = duration <= remaining\n    let message = if fits { \"Fits\" } else { \"Too long\" }\n    std.sys.Stdio.write_out(\"$message\\n\")?\n}\n"
+  },
+  {
+    "slug": "counting-with-ranges",
+    "title": "Ranges and for loops",
+    "code": "namespace tour\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let count: u64 = 4\n    for track in 1..=count {\n        std.sys.Stdio.write_out(\"Track $track\\n\")?\n    }\n}\n"
+  },
+  {
+    "slug": "repeating-with-while",
+    "title": "While loops",
+    "code": "namespace tour\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let beats: u64 = 3\n    while beats > 0 {\n        std.sys.Stdio.write_out(\"$beats... \")?\n        beats -= 1\n    }\n    std.sys.Stdio.write_out(\"Play!\\n\")?\n}\n"
+  },
+  {
+    "slug": "growing-a-vector",
+    "title": "Vectors",
+    "code": "namespace tour\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let tracks: Vec<str> = [\"Intro\", \"Nightfall\"]\n    tracks.push(\"Encore\")\n    for title in tracks {\n        std.sys.Stdio.write_out(\"$title\\n\")?\n    }\n    std.sys.Stdio.write_out(\"${tracks.len()} tracks\\n\")?\n}\n"
+  },
+  {
+    "slug": "looking-up-an-item",
+    "title": "Options and patterns",
+    "code": "namespace tour\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let tracks: Vec<str> = [\"Intro\", \"Nightfall\"]\n    let index: u64 = 2\n    let choice = tracks.get_cloned(index)\n    if choice is .Some(title) {\n        std.sys.Stdio.write_out(\"Playing $title\\n\")?\n    } else {\n        std.sys.Stdio.write_out(\"No such track\\n\")?\n    }\n}\n"
+  },
+  {
+    "slug": "writing-your-first-test",
+    "title": "Your first test",
+    "code": "namespace tour\n\npriv fn seconds(minutes: u64, extra: u64) -> u64 {\n    minutes * 60 + extra\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let duration = seconds(1, 30)\n    std.sys.Stdio.write_out(\"$duration seconds\\n\")?\n}\ntest \"convert track duration\" {\n    assert seconds(1, 30) == 90\n}\n"
+  },
+  {
+    "slug": "albums-and-structs",
+    "title": "Structs and fields",
+    "code": "namespace tour\n\npriv struct Album {\n    name: str\n    tracks: u64 = 10\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let record = Album { name: \"Orbit\" }\n    std.sys.Stdio.write_out(\"${record.name} has ${record.tracks} tracks\\n\")?\n}\n"
+  },
+  {
+    "slug": "methods-and-receivers",
+    "title": "Methods",
+    "code": "namespace tour\n\npriv struct Album { tracks: u64 }\n\npriv fn Album.length(a: Album, minutes: u64) -> u64 {\n    a.tracks * minutes\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let record = Album { tracks: 8 }\n    let total = record.length(4)\n    std.sys.Stdio.write_out(\"$total minutes\\n\")?\n}\n"
+  },
+  {
+    "slug": "one-state-at-a-time",
+    "title": "Enums and pattern matching",
+    "code": "namespace tour\n\npriv enum Player {\n    Stopped\n    Playing { track: u64 }\n}\n\npriv fn label(state: Player) -> str {\n    match state {\n        .Stopped => \"off\",\n        .Playing(n) => \"playing track $n\"\n    }\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let message = label(.Playing(3))\n    std.sys.Stdio.write_out(\"$message\\n\")?\n}\n"
+  },
+  {
+    "slug": "look-up-a-value-by-name",
+    "title": "Maps and keys",
+    "code": "namespace tour\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let votes = Map.new<str, u64>()\n    votes.insert(\"Orbit\", 7)\n    votes.insert(\"Orbit\", 9)\n    let score = votes.lookup(\"Orbit\") ?? 0\n    std.sys.Stdio.write_out(\"$score votes\\n\")?\n}\n"
+  },
+  {
+    "slug": "borrowing-a-queue",
+    "title": "Borrowing and mut",
+    "code": "namespace tour\n\npriv fn count(queue: Vec<str>) -> u64 {\n    queue.len()\n}\n\npriv fn enqueue(mut queue: Vec<str>) {\n    queue.push(\"Orbit\")\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let songs: Vec<str> = []\n    enqueue(mut songs)\n    std.sys.Stdio.write_out(\"${count(songs)} queued\\n\")?\n}\n"
+  },
+  {
+    "slug": "moving-a-string",
+    "title": "Moving and cloning",
+    "code": "namespace tour\n\npriv fn finish(move line: str) -> str {\n    line.push(\"!\")\n    line\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let title = \"Orbit\"\n    let copy = title.clone()\n    let announcement = finish(move copy)\n    std.sys.Stdio.write_out(\"$title → $announcement\\n\")?\n}\n"
+  },
+  {
+    "slug": "where-to-handle-failure",
+    "title": "Propagating a failure",
+    "code": "namespace tour\n\npriv struct TooLoud { level: u64 }\n\npriv fn checked(level: u64) -> u64 fails { TooLoud } {\n    if level > 10 { fail TooLoud { level } }\n    level\n}\n\npriv fn volume(level: u64) -> str fails { TooLoud } {\n    let value = checked(level)?\n    \"level $value\"\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let sound = volume(12) ?? \"muted\"\n    std.sys.Stdio.write_out(\"$sound\\n\")?\n}\n"
+  },
+  {
+    "slug": "an-in-memory-filesystem",
+    "title": "Providing a filesystem",
+    "code": "namespace tour\n\npriv fn playlist() -> str needs { std.sys.Fs } {\n    std.sys.Fs.read_text(\"list.txt\") ?? \"empty\"\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    provide { std.sys.MemFs } {\n        std.sys.write_text(\"list.txt\", \"Orbit\")?\n        std.sys.Stdio.write_out(\"${playlist()}\\n\")?\n    }\n}\n"
+  },
+  {
+    "slug": "one-function-two-element-types",
+    "title": "Generic functions",
+    "code": "namespace tour\n\npriv fn size<T>(items: Vec<T>) -> u64 {\n    items.len()\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let titles: Vec<str> = [\"Orbit\", \"Echo\"]\n    let plays: Vec<u64> = [6, 9]\n    std.sys.Stdio.write_out(\"${size(titles)} names, ${size(plays)} counts\\n\")?\n}\n"
+  },
+  {
+    "slug": "an-inline-filter",
+    "title": "Closures",
+    "code": "namespace tour\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let lengths: Vec<u64> = [80, 240, 310]\n    let short = lengths.filter { seconds => seconds < 300 }\n    std.sys.Stdio.write_out(\"${short.len()} short songs\\n\")?\n}\n"
+  },
+  {
+    "slug": "two-tasks-one-result",
+    "title": "Waiting for tasks",
+    "code": "namespace tour\n\npriv fn duration(seconds: u64) -> u64 {\n    seconds / 60\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    provide { std.tasks.PoolTasks } {\n        let (a, b) = all { duration(180), duration(240) }\n        std.sys.Stdio.write_out(\"${a + b} minutes\\n\")?\n    }\n}\n"
+  },
+  {
+    "slug": "read-the-call-aloud",
+    "title": "Naming a predicate",
+    "code": "namespace tour\n\n@derive(Copy)\npriv struct Ticket { rides_left: u64 }\n\npriv fn Ticket.is_valid(t: Ticket) -> bool {\n    t.rides_left > 0\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let ticket = Ticket { rides_left: 1 }\n    std.sys.Stdio.write_out(\"Admit? ${ticket.is_valid()}\\n\")?\n}\n"
+  },
+  {
+    "slug": "protect-a-rule-with-a-constructor",
+    "title": "Constructors and invariants",
+    "code": "namespace tour\n\n@derive(Copy)\npub struct Volume { priv level: u64 }\n\npub fn Volume.new(n: u64) -> Volume {\n    Volume { level: std.num.min(n, 100) }\n}\n\npub fn Volume.percent(v: Volume) -> u64 {\n    v.level\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let gain = Volume.new(120)\n    std.sys.Stdio.write_out(\"${gain.percent()}%\\n\")?\n}\n"
+  },
+  {
+    "slug": "handle-absence-first",
+    "title": "Handle absence first",
+    "code": "namespace tour\n\npriv fn now_playing(tracks: Vec<str>) -> str {\n    let .Some(title) = tracks.get_view(0) else {\n        return \"Nothing queued\"\n    }\n    \"Playing $title\"\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let queue: Vec<str> = [\"Night Ferry\"]\n    std.sys.Stdio.write_out(\"${now_playing(queue)}\\n\")?\n}\n"
+  },
+  {
+    "slug": "choose-who-sets-the-default",
+    "title": "Choosing a fallback",
+    "code": "namespace tour\n\npriv fn count(text: str) -> u64 fails { std.Malformed, std.Overflow } {\n    std.num.parse_u64(text.trim())?\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let input = \"oops\"\n    let page_size = count(input) ?? 12\n    let order: Option<u64> = try count(input)\n    std.sys.Stdio.write_out(\"Page $page_size, accepted ${order.is_some()}\\n\")?\n}\n"
+  },
+  {
+    "slug": "separate-a-message-from-its-destination",
+    "title": "Separating text from I/O",
+    "code": "namespace tour\n\npriv fn receipt(items: u64) -> str {\n    let unit = if items == 1 { \"item\" } else { \"items\" }\n    \"$items $unit\\n\"\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    std.sys.Stdio.write_out(receipt(2))?\n}\n\ntest \"one item uses the singular\" {\n    assert receipt(1) == \"1 item\\n\"\n}\n"
+  },
+  {
+    "slug": "borrow-for-a-preview",
+    "title": "Borrowed views",
+    "code": "namespace tour\n\npriv fn first_size(files: Vec<str>) -> u64 {\n    let .Some(body) = files.get_view(0) else { return 0 }\n    body.len()\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let files: Vec<str> = [\"draft\", \"notes\"]\n    std.sys.Stdio.write_out(\"First file: ${first_size(files)} bytes\\n\")?\n}\n"
+  },
+  {
+    "slug": "name-the-unit-you-count",
+    "title": "Bytes and Unicode",
+    "code": "namespace tour\n\npriv fn scalar_count(text: str) -> u64 {\n    let count: u64 = 0\n    for _ in text.chars() {\n        count += 1\n    }\n    count\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let word = \"caf\\u{e9}\"\n    std.sys.Stdio.write_out(\"${word.len()} bytes, ${scalar_count(word)} scalars\\n\")?\n}\n"
+  },
+  {
+    "slug": "test-the-promise",
+    "title": "Testing a property",
+    "code": "namespace tour\n\npriv fn trays(rolls: u64) -> u64 {\n    let full = rolls / 6\n    if rolls % 6 == 0 { full } else { full + 1 }\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    std.sys.Stdio.write_out(\"13 rolls need ${trays(13)} trays\\n\")?\n}\n\ntest \"every roll fits and every tray is needed\" {\n    for n in 0..=100 {\n        let used = trays(n)\n        assert used * 6 >= n\n        if used > 0 {\n            assert (used - 1) * 6 < n\n        }\n    }\n}\n"
+  }
+]
