@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
-import { resolve, join } from 'node:path'
+import { writeFileSync, readFileSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
 import { gettingStarted, functions } from '../src/book.js'
+import { bookWorkspace, prepareProject } from './book-workspace.mjs'
 
-mkdirSync('.build', { recursive: true })
-const root = mkdtempSync(resolve('.build/readthrough-'))
+const workspace = bookWorkspace()
 const bin = process.env.BLOOD_BIN || 'blood'
+const env = { ...process.env, BLOOD_DB: '', BLOOD_DAEMON: '0' }
 function command(cwd, args, { fail, input, output } = {}) {
   const result = Bun.spawnSync(args, {
     cwd,
-    stdin: input ? Buffer.from(input) : 'ignore',
+    env,
+    // A child still using the workspace keeps its lock if the checker is interrupted.
+    stdio: [input ? Buffer.from(input) : 'ignore', 'pipe', 'pipe', workspace.lock],
     timeout: 30000,
   })
   const text = result.stdout.toString().trimEnd()
@@ -21,9 +24,13 @@ function command(cwd, args, { fail, input, output } = {}) {
   if (output != null) assert.equal(text, output)
   return text
 }
+function scaffold(name, ...flags) {
+  const dir = prepareProject(workspace, name)
+  command(dirname(dir), [bin, 'new', basename(dir), ...flags])
+  return dir
+}
 function project(name) {
-  command(root, [bin, 'new', name])
-  const dir = join(root, name)
+  const dir = scaffold(name)
   const file = (name, text) => writeFileSync(join(dir, name), text + '\n')
   const read = (name) => readFileSync(join(dir, name), 'utf8')
   const blood = (args, options) => command(dir, [bin, ...args.split(' ')], options)
@@ -184,10 +191,9 @@ installFiles(
   concurrency.find((page) => page.slug === 'task-scope'),
 )
 jobs.blood('run', { output: '37' })
-command(root, [bin, 'new', 'tools', '--workspace'])
-const tools = join(root, 'tools')
-command(tools, [bin, 'new', 'clocklib', '--lib'])
-command(tools, [bin, 'new', 'app'])
+const tools = scaffold('tools', '--workspace')
+scaffold('tools/clocklib', '--lib')
+scaffold('tools/app')
 for (const { file, lines } of files(packages[0])) {
   writeFileSync(join(tools, file), lines.join('\n') + '\n')
 }

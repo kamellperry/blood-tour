@@ -42,7 +42,11 @@ bun tools/check-book.mjs
 bun tools/vec.mjs
 ```
 
-The project check creates disposable packages under `.build` and verifies the starter, deliberate failures, repairs, multi-file changes, terminal commands and expected outputs. The vector check compares the public signatures to `blood map`, runs the standalone tests and type-checks helpers that require a real descriptor. Use `bun tools/vec.mjs --refresh` only when updating that signature snapshot.
+The project check runs the book’s commands, including the tests that should fail before you fix them. On macOS and Linux with glibc, it uses up to two workspaces under `.build/check-book/`. A third check exits if both are busy. A child process that outlives the checker keeps its workspace locked until it exits.
+
+Each retry runs `blood new` again and reuses each package’s `.blood` store. The checker keeps distinct versions of generated files under `previous/`. Keep your own files outside these workspaces. Before each project, the checker stops if its workspace has reached 1.5 GiB. A single project can exceed that threshold. Inspect the reported path before retrying. The checker leaves older `.build/readthrough-*` directories alone.
+
+The vector check compares the public signatures to `blood map`, runs the standalone tests and type-checks helpers that require a real descriptor. Use `bun tools/vec.mjs --refresh` only when updating that signature snapshot.
 
 If you change an editable program, rebuild `src/programs.js` with `bun run wasm` using Blood, Clang and wasm-ld, or use the `compiled-examples` artifact produced by the workflow when sources change. The browser tests check both the precompiled and edited versions.
 
