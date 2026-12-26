@@ -6,7 +6,7 @@ import { bookWorkspace, prepareProject } from './book-workspace.mjs'
 
 const workspace = bookWorkspace()
 const bin = process.env.BLOOD_BIN || 'blood'
-const env = { ...process.env, BLOOD_DB: '', BLOOD_DAEMON: '0' }
+const env = { ...process.env, BLOOD_DB: '', BLOOD_CACHE_DIR: workspace.cache, BLOOD_DAEMON: '0' }
 function command(cwd, args, { fail, input, output } = {}) {
   const result = Bun.spawnSync(args, {
     cwd,

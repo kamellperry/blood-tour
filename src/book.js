@@ -62,6 +62,7 @@ export const gettingStarted = [
         shell('blood --version'),
         'If the first line starts with `blood 0.0.23`, go straight to [creating a project](#your-first-project). This book uses that release throughout. Blood is in pre-alpha and examples can change between releases.',
         'If you have a different release on macOS or Linux, you can keep it. Use `blood toolchain install 0.0.23` and set `export BLOOD_TOOLCHAIN=0.0.23` in this terminal for the examples.',
+        'If you started the timer with an older release and Blood rejects its version pin, look for `toolchain` in `workspace.blood` or, for a standalone package, `package.blood`. Change that field to `toolchain: "0.0.23"` and run `blood test` again.',
       ],
       [
         'What you need',

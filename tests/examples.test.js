@@ -1,7 +1,8 @@
 import { test, expect } from 'bun:test'
 import { lessons } from '../src/lessons.js'
 import { methodPages } from '../src/reference.js'
-import { programs } from '../src/programs.js'
+import { compilerVersion, programs } from '../src/programs.js'
+import catalog from '../src/std/catalog.json'
 import { runWasm } from '../src/wasm.js'
 import { evaluate } from '../src/compiler.js'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -13,6 +14,11 @@ const libs = readdirSync('compiler/lib')
 function run(code, mode = 'run') {
   return evaluate(wasm, mode, code, libs)
 }
+
+test('precompiled lessons match the standard library release', () => {
+  expect(compilerVersion).toBe(catalog.version)
+  expect(Object.keys(programs).length).toBe(lessons.length)
+})
 
 for (const lesson of lessons) {
   test(lesson.title, () => {

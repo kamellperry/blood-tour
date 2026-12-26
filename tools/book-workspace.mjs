@@ -10,6 +10,7 @@ import {
   renameSync,
 } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { homedir } from 'node:os'
 
 const libc = { darwin: '/usr/lib/libSystem.B.dylib', linux: 'libc.so.6' }[process.platform]
 let library
@@ -47,7 +48,11 @@ export function bookWorkspace(cwd = process.cwd()) {
     try {
       const root = directory(join(slot, 'projects'))
       const previous = directory(join(slot, 'previous'))
-      return { root, previous, lock, slot }
+      // Blood 0.0.23 refuses stores inside a Git checkout.
+      const baseCache = process.env.BLOOD_CACHE_DIR ||
+        join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'blood')
+      const cache = resolve(baseCache, 'check-book', Bun.SHA256.hash(slot, 'hex').slice(0, 16))
+      return { root, previous, lock, slot, cache }
     } catch (error) {
       closeSync(lock)
       throw error
@@ -56,18 +61,20 @@ export function bookWorkspace(cwd = process.cwd()) {
   throw Error('Cannot lock either book workspace. Wait for a running check to finish and retry.')
 }
 
-function checkSize(slot) {
-  const size = Bun.spawnSync(['du', '-sk', slot])
-  const used = Number.parseInt(size.stdout.toString(), 10)
-  if (!size.success || !Number.isFinite(used)) throw Error('Cannot measure ' + slot)
+function checkSize(slot, cache) {
+  const paths = [slot]
+  if (lstatSync(cache, { throwIfNoEntry: false })) paths.push(cache)
+  const size = Bun.spawnSync(['du', '-skc', ...paths])
+  const used = Number.parseInt(size.stdout.toString().trimEnd().split('\n').at(-1), 10)
+  if (!size.success || !Number.isFinite(used)) throw Error('Cannot measure ' + paths.join(' and '))
   if (used >= maxGiB * 1024 ** 2) {
-    throw Error(`Book check reached ${maxGiB} GiB. Inspect ${slot} before retrying.`)
+    throw Error(`Book check reached ${maxGiB} GiB. Inspect ${paths.join(' and ')} before retrying.`)
   }
 }
 
 // Blood accepts a warm .blood store but refuses to create a starter over its old files.
-export function prepareProject({ slot, root, previous }, name) {
-  checkSize(slot)
+export function prepareProject({ slot, root, previous, cache }, name) {
+  checkSize(slot, cache)
   const dir = join(root, name)
   const current = lstatSync(dir, { throwIfNoEntry: false })
   if (!current) return dir

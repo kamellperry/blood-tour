@@ -106,7 +106,7 @@ std.sys.Stdio.write_out("Original count: \${readings.len()}\\n")?`),
         'Where did limit come from?',
         'The expression between braces is a closure. The name on the left of the arrow is the input for this call. The expression on the right produces the Boolean that decides whether to keep it.',
         'The closure can also use `limit` from its surroundings. Using a local variable that way is called capturing it. Change `>=` to `>`. The reading exactly at the threshold is the one that disappears.',
-        'Blood 0.0.23 accepts closures inline as arguments. If you’re used to saving a JavaScript callback in a field and calling it later, keep the data in a struct instead and give it a method.',
+        'In Blood 0.0.23 a stored function can’t capture local variables. You can pass this comparison directly to `filter`. To save the threshold for later, put `limit` in a struct and make the comparison a method.',
       ],
       [
         'Check the cost',

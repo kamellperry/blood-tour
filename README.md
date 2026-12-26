@@ -44,7 +44,7 @@ bun tools/vec.mjs
 
 The project check runs the book’s commands, including the tests that should fail before you fix them. On macOS and Linux with glibc, it uses up to two workspaces under `.build/check-book/`. A third check exits if both are busy. A child process that outlives the checker keeps its workspace locked until it exits.
 
-Each retry runs `blood new` again and reuses each package’s `.blood` store. The checker keeps distinct versions of generated files under `previous/`. Keep your own files outside these workspaces. Before each project, the checker stops if its workspace has reached 1.5 GiB. A single project can exceed that threshold. Inspect the reported path before retrying. The checker leaves older `.build/readthrough-*` directories alone.
+Each retry runs `blood new` again. Blood 0.0.23 keeps stores outside the checkout, so each workspace reuses its own directory under `$BLOOD_CACHE_DIR/check-book/` (by default `~/.cache/blood/check-book/`). The checker keeps distinct versions of generated files under `previous/`. Keep your own files outside these workspaces. Before each project, the checker stops if the workspace and its cache together have reached 1.5 GiB. A single project can exceed that threshold. Inspect the reported paths before retrying. The checker leaves older `.build/readthrough-*` directories alone.
 
 The vector check compares the public signatures to `blood map`, runs the standalone tests and type-checks helpers that require a real descriptor. Use `bun tools/vec.mjs --refresh` only when updating that signature snapshot.
 
@@ -73,5 +73,7 @@ The example check runs the native tests, type-checks helpers that need open file
 ### Publishing
 
 GitHub Actions builds the compiler from pinned Blood sources with a checksum-verified release on a hosted Linux runner. It caches the compiler separately from the browser library. A successful build on `main` publishes the static site to GitHub Pages after the tests and Chrome checks pass.
+
+When upgrading Blood, update the release, revision and archive checksum in the workflow and regenerate the catalog. Run the workflow on a branch first. It rebuilds every lesson if the compiler version changes, even when the source is identical. Copy `programs.js` from the `compiled-examples` artifact to `src/` and use the matching `browser-compiler` artifact for the checks above.
 
 [Blood](https://github.com/anomalyco/blood) is a project of Anomaly. The Blood Book is independently maintained. See the [upstream notices](notices/) for the compiler, runtime and adapted library sources.

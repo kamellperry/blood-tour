@@ -53,6 +53,7 @@ workspaceTest('a live child keeps its slot until it exits and another check uses
   closeSync(first.lock)
   try {
     expect(first.root).not.toBe(second.root)
+    expect(first.cache).not.toBe(second.cache)
     const busy = check(cwd)
     expect(busy.exitCode).not.toBe(0)
     expect(busy.stderr.toString()).toContain('Cannot lock either book workspace')
@@ -62,6 +63,7 @@ workspaceTest('a live child keeps its slot until it exits and another check uses
     const next = bookWorkspace(cwd)
     closeSync(next.lock)
     expect(next.root).toBe(first.root)
+    expect(next.cache).toBe(first.cache)
   } finally {
     closeSync(second.lock)
     if (child.exitCode === null) child.stdin.end()
