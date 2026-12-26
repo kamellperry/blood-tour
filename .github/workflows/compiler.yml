@@ -34,7 +34,7 @@ jobs:
         id: wasm
         with:
           path: blood.wasm
-          key: blood-${{ env.BLOOD_REVISION }}-${{ hashFiles('compiler/clang', 'compiler/wasm-ld', 'compiler/runner.blood') }}
+          key: blood-${{ env.BLOOD_REVISION }}-${{ hashFiles('compiler/clang', 'compiler/wasm-ld', 'compiler/runner.blood', 'compiler/prepare.mjs') }}
       - uses: actions/checkout@v4
         if: steps.wasm.outputs.cache-hit != 'true'
         with:
@@ -65,7 +65,7 @@ jobs:
           BLOOD_CC: ${{ github.workspace }}/compiler/clang
           BLOOD_WASM_LD: ${{ github.workspace }}/compiler/wasm-ld
         run: |
-          cp compiler/runner.blood upstream/compiler/drive/tour_runner.blood
+          bun compiler/prepare.mjs upstream
           cd upstream
           echo 'Workspace { members: ["std", "compiler", "pkg/**"] }' > workspace.blood
           ../toolchain/blood build blood.drive.tour_main --dev --target wasm32-wasip1 -o ../blood.wasm
@@ -74,7 +74,7 @@ jobs:
         if: steps.wasm.outputs.cache-hit != 'true'
         with:
           path: blood.wasm
-          key: blood-${{ env.BLOOD_REVISION }}-${{ hashFiles('compiler/clang', 'compiler/wasm-ld', 'compiler/runner.blood') }}
+          key: blood-${{ env.BLOOD_REVISION }}-${{ hashFiles('compiler/clang', 'compiler/wasm-ld', 'compiler/runner.blood', 'compiler/prepare.mjs') }}
       - uses: actions/upload-artifact@v4
         with:
           name: browser-compiler

@@ -3,7 +3,8 @@ namespace blood.drive;
 priv fn tour_rejection(diags: Vec<blood.Diag>) -> str {
     if diags.len() == 0 { return "error Blood rejected the program." }
     let d = diags[0]
-    "diag ${blood.parse_offset(d)} ${blood.diag.render_diag_human(d)}"
+    let reason = blood.drive.Why.Rejected { diags: [d.clone()] }
+    "diag ${blood.parse_offset(d)} ${blood.drive_core.render_why_human(reason)}"
 }
 
 priv fn tour_run(input: str) -> str {
