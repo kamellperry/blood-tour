@@ -74,7 +74,8 @@ priv fn tour_eval(source: str, entry: str, libs: Vec<(str, str)>) -> str {
     try {
         let m = blood.check.check_k2_link(libs, source, entry)?
         let heap = blood.eval.heap_new()
-        let val = blood.eval.run(m, m.entry, [], mut heap, blood.eval.Budget { max_steps: 2000000 })?
+        let budget = blood.eval.Budget { max_steps: 2000000 }
+        let val = blood.eval.eval_run(m, m.entry, [], mut heap, blood.eval.EvalRun { budget })?.value
         match val {
             .Str { s, .. } => "ok $s"
             .Bits { bits } => "ok $bits"
