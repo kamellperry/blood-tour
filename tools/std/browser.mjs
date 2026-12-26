@@ -84,7 +84,7 @@ async function checkReader() {
   await fit(page)
   await page.click('.tasks a[href="#std.Vec.push"]')
   await page.waitForSelector('#run-example')
-  assert.match(await page.getAttribute('.entry-tools a', 'href'), /std\/vec\.blood#L237$/)
+  assert.match(await page.getAttribute('.entry-tools a', 'href'), /std\/vec\.blood#L239$/)
   await page.click('#copy-link')
   assert.equal(await page.evaluate(() => window.copied), base + 'std/#std.Vec.push')
   await page.click('details.fold summary')

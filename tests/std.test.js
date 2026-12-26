@@ -48,7 +48,7 @@ test('a task, a spelling from another language and a precise name find the inten
 test('all public declarations have signatures and a link to the pinned release', () => {
   const rows = directory('all')[2]
   expect(rows).toHaveLength(count)
-  expect(resolve('Vec.push').line).toBe(237)
+  expect(resolve('Vec.push').line).toBe(239)
   expect(resolve('sys.Fs.read_text').kind).toBe('fn')
   expect(resolve('Default.default').kind).toBe('fn')
   expect(resolve('Option').members.map(([name]) => name)).toEqual(['None', 'Some'])

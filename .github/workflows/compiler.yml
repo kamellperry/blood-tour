@@ -12,28 +12,34 @@ jobs:
   compiler:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    env:
+      BLOOD_VERSION: 0.0.23
+      BLOOD_REVISION: f3fc22cb0beab5bef698feaf274a7d472deb61af
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - name: Check for new or changed lessons
+      - name: Check the release and compiled lessons
         id: lessons
         run: |
           bun -e "import { lessons } from './src/lessons.js'
-          import { programs } from './src/programs.js'
-          console.log('rebuild=' + lessons.some(l => !Object.hasOwn(programs, l.code)))" >> "$GITHUB_OUTPUT"
+          import * as built from './src/programs.js'
+          import catalog from './src/std/catalog.json'
+          if (catalog.version !== process.env.BLOOD_VERSION) throw Error('Update the standard library catalog')
+          const stale = built.compilerVersion !== catalog.version || lessons.some(l => !Object.hasOwn(built.programs, l.code))
+          console.log('rebuild=' + stale)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
         id: wasm
         with:
           path: blood.wasm
-          key: blood-22-${{ hashFiles('compiler/clang', 'compiler/wasm-ld', 'compiler/runner.blood') }}
+          key: blood-${{ env.BLOOD_REVISION }}-${{ hashFiles('compiler/clang', 'compiler/wasm-ld', 'compiler/runner.blood') }}
       - uses: actions/checkout@v4
         if: steps.wasm.outputs.cache-hit != 'true'
         with:
           repository: anomalyco/blood
-          ref: 0d07ddcf89721ce27cff19f8a346029fc0f28937
+          ref: ${{ env.BLOOD_REVISION }}
           path: upstream
           persist-credentials: false
           sparse-checkout: |
@@ -43,8 +49,8 @@ jobs:
       - name: Install the pinned Blood release and Wasm toolchain
         if: steps.wasm.outputs.cache-hit != 'true' || steps.lessons.outputs.rebuild == 'true'
         run: |
-          curl -fLsS --retry 3 https://github.com/anomalyco/blood/releases/download/v0.0.22/blood-0.0.22-linux-x86_64.tar.gz -o blood.tar.gz
-          echo "f2189452575967f00d754e8a9c67dc6a915f9d8e8110b65514dcf52547e20b7b  blood.tar.gz" | sha256sum --check
+          curl -fLsS --retry 3 https://github.com/anomalyco/blood/releases/download/v$BLOOD_VERSION/blood-$BLOOD_VERSION-linux-x86_64.tar.gz -o blood.tar.gz
+          echo "22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a  blood.tar.gz" | sha256sum --check
           mkdir toolchain
           tar -xzf blood.tar.gz -C toolchain
           toolchain/blood --version
@@ -68,7 +74,7 @@ jobs:
         if: steps.wasm.outputs.cache-hit != 'true'
         with:
           path: blood.wasm
-          key: blood-22-${{ hashFiles('compiler/clang', 'compiler/wasm-ld', 'compiler/runner.blood') }}
+          key: blood-${{ env.BLOOD_REVISION }}-${{ hashFiles('compiler/clang', 'compiler/wasm-ld', 'compiler/runner.blood') }}
       - uses: actions/upload-artifact@v4
         with:
           name: browser-compiler

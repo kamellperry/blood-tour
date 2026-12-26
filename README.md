@@ -2,7 +2,7 @@
 
 [Read the book](https://kamellperry.github.io/blood-tour/) · [Write a program](https://kamellperry.github.io/blood-tour/#playground) · [Standard library](https://kamellperry.github.io/blood-tour/std/) · [Look up a vector function](https://kamellperry.github.io/blood-tour/#vec-methods)
 
-A community book for people learning [Blood](https://github.com/anomalyco/blood) 0.0.22. If you’ve used variables, functions and loops, you have enough background to start.
+A community book for people learning [Blood](https://github.com/anomalyco/blood) 0.0.23. If you’ve used variables, functions and loops, you have enough background to start.
 
 ## Learn by building a timer
 
@@ -35,7 +35,7 @@ bun run build
 bun tools/browser.mjs
 ```
 
-Open `.build/site/offline.html` or serve `.build/site` over HTTP. With Blood 0.0.22 installed, check the printed project steps and vector reference separately.
+Open `.build/site/offline.html` or serve `.build/site` over HTTP. With Blood 0.0.23 installed, check the printed project steps and vector reference separately.
 
 ```sh
 bun tools/check-book.mjs

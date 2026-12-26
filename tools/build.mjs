@@ -1,3 +1,4 @@
+import catalog from '../src/std/catalog.json'
 import { lessons } from '../src/lessons.js'
 import { mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
@@ -6,7 +7,8 @@ await mkdir(cwd, { recursive: true })
 
 const compiler = process.env.BLOOD_BIN || 'blood'
 const version = Bun.spawnSync([compiler, '--version']).stdout.toString()
-if (!version.startsWith('blood 0.0.22 ')) throw Error('Use Blood 0.0.22 to rebuild the book.')
+if (!version.startsWith('blood ' + catalog.version + ' '))
+  throw Error('Use Blood ' + catalog.version + ' to rebuild the book.')
 const modules = {}
 for (const lesson of lessons) {
   const [, name] = /^namespace ([\w.]+)/.exec(lesson.code)
@@ -27,5 +29,6 @@ for (const lesson of lessons) {
 if (Object.keys(modules).length !== lessons.length) throw Error('Some examples failed to compile')
 await Bun.write(
   'src/programs.js',
-  'export const programs = ' + JSON.stringify(modules, null, 2) + '\n',
+  'export const compilerVersion = ' + JSON.stringify(catalog.version) + '\n' +
+    'export const programs = ' + JSON.stringify(modules, null, 2) + '\n',
 )

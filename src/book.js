@@ -60,8 +60,8 @@ export const gettingStarted = [
       [
         'Check for an existing installation',
         shell('blood --version'),
-        'If the first line starts with `blood 0.0.22`, go straight to [creating a project](#your-first-project). This book uses that release throughout. Blood is in pre-alpha and examples can change between releases.',
-        'If you have a different release on macOS or Linux, you can keep it. Use `blood toolchain install 0.0.22` and set `export BLOOD_TOOLCHAIN=0.0.22` in this terminal for the examples.',
+        'If the first line starts with `blood 0.0.23`, go straight to [creating a project](#your-first-project). This book uses that release throughout. Blood is in pre-alpha and examples can change between releases.',
+        'If you have a different release on macOS or Linux, you can keep it. Use `blood toolchain install 0.0.23` and set `export BLOOD_TOOLCHAIN=0.0.23` in this terminal for the examples.',
       ],
       [
         'What you need',
@@ -73,11 +73,11 @@ export const gettingStarted = [
           ],
           [
             'Linux',
-            'Clang 16 or later and glibc 2.27 or later. Check the [CPU requirements](https://github.com/anomalyco/blood/tree/v0.0.22#get-started) for x86-64 or arm64.',
+            'Clang 16 or later and glibc 2.27 or later. Check the [CPU requirements](https://github.com/anomalyco/blood/tree/v0.0.23#get-started) for x86-64 or arm64.',
           ],
           [
             'Windows',
-            'Windows 10 or 11 on x86-64. Use the [Windows instructions](https://github.com/anomalyco/blood/blob/v0.0.22/docs/windows-bootstrap.md) for experimental support. The shell commands below assume macOS or Linux.',
+            'Windows 10 or 11 on x86-64. Use the [Windows instructions](https://github.com/anomalyco/blood/blob/v0.0.23/docs/windows-bootstrap.md) for experimental support. The shell commands below assume macOS or Linux.',
           ],
         ),
       ],
@@ -85,14 +85,14 @@ export const gettingStarted = [
         'Install on macOS or Linux',
         'Open a terminal in an empty directory. Download the installer for this release and read it before you run it.',
         shell(
-          'curl -fL -o install.sh \\\n  https://raw.githubusercontent.com/anomalyco/blood/v0.0.22/tools/install/install.sh\nless install.sh',
+          'curl -fL -o install.sh \\\n  https://raw.githubusercontent.com/anomalyco/blood/v0.0.23/tools/install/install.sh\nless install.sh',
         ),
         'Press `q` to leave the viewer. If you’re happy with the script, run it. The second command tells this terminal where to look for the compiler.',
         shell(
-          'sh install.sh --version 0.0.22\nexport PATH="$HOME/.blood/bin:$PATH"\nblood --version',
+          'sh install.sh --version 0.0.23\nexport PATH="$HOME/.blood/bin:$PATH"\nblood --version',
         ),
-        'Check for `blood 0.0.22`. If a new terminal reports “command not found,” add the export line to your shell’s startup file. For Zsh, that’s `~/.zshrc`.',
-        'If you prefer a manual installation, choose the [release archive](https://github.com/anomalyco/blood/releases/tag/v0.0.22) for your processor. Keep the compiler and its `std-store` directory together. That directory contains the standard library.',
+        'Check for `blood 0.0.23`. If a new terminal reports “command not found,” add the export line to your shell’s startup file. For Zsh, that’s `~/.zshrc`.',
+        'If you prefer a manual installation, choose the [release archive](https://github.com/anomalyco/blood/releases/tag/v0.0.23) for your processor. Keep the compiler and its `std-store` directory together. That directory contains the standard library.',
       ],
     ],
   },
@@ -323,7 +323,7 @@ export const functions = [
           ['Another namespace', '`pub fn duration` and `timer.display.duration(125)`'],
           ['Another package', 'Declare a [dependency](#packages), then use the public name.'],
         ),
-        'For this timer, a second file is enough. Use a separate namespace when you want callers to distinguish two groups of names. Write visibility explicitly. Blood 0.0.22 still accepts a bare function declaration as public.',
+        'For this timer, a second file is enough. Use a separate namespace when you want callers to distinguish two groups of names. Write visibility explicitly. Blood 0.0.23 still accepts a bare function declaration as public.',
       ],
     ],
   },

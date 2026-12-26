@@ -522,7 +522,7 @@ function showMethods() {
       )
     })
     $('#method-count').textContent = matches.length
-      ? matches.length + ' ' + (matches.length === 1 ? 'function' : 'functions') + ' · Blood 0.0.22'
+      ? matches.length + ' ' + (matches.length === 1 ? 'function' : 'functions') + ' · Blood 0.0.23'
       : 'No matches. Try a shorter name or choose All operations.'
     $('#methods').innerHTML = sections.join('')
   }
@@ -565,7 +565,7 @@ function methodPage(page) {
     <h1>${esc(page.title)}</h1><p>${fmt(m.description)}</p>
     <div class="signature">${snippet(listing(m.signature))}</div>
     <h2>Example</h2>${code}${how}
-    <div class="links"><a href="#vec-signatures">How to read a Vec signature</a><a href="https://github.com/anomalyco/blood/blob/v0.0.22/${esc(m.file)}">Source in ${esc(m.file)}</a></div>
+    <div class="links"><a href="#vec-signatures">How to read a Vec signature</a><a href="https://github.com/anomalyco/blood/blob/v0.0.23/${esc(m.file)}">Source in ${esc(m.file)}</a></div>
     </article>`
 }
 

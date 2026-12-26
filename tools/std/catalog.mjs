@@ -14,7 +14,7 @@ function blood(...args) {
   if (run.exitCode) throw Error(run.stderr.toString() + run.stdout.toString().slice(-600))
   return run.stdout.toString()
 }
-const version = '0.0.22'
+const version = '0.0.23'
 assert(blood('--version').startsWith('blood ' + version + ' '))
 const { sigs, skipped } = JSON.parse(blood('map', 'std.*', '--docs', '--limit', '100000', '--json'))
 assert.equal(skipped, 0)
@@ -46,7 +46,7 @@ for (const { name, text } of show(containers)) {
 }
 for (const { name, sig, doc, member_docs, text } of show([...api.keys()], '--docs')) {
   const row = api.get(name)
-  // In 0.0.22 both copy_within signatures include the body after the precondition.
+  // In 0.0.23 both copy_within signatures include the body after the precondition.
   row.sig = name.endsWith('.copy_within') ? sig.split(' { if ')[0] : sig
   if (doc) row.doc = doc
   if (['enum', 'struct'].includes(row.kind)) {

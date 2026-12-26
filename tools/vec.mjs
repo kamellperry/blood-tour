@@ -13,7 +13,7 @@ function blood(...args) {
   if (exitCode) throw Error(stderr.toString() + stdout.toString())
   return stdout.toString()
 }
-assert.match(blood('--version'), /^blood 0\.0\.22 /)
+assert.match(blood('--version'), /^blood 0\.0\.23 /)
 const { sigs } = JSON.parse(blood('map', 'std.Vec.*', '--sig', '--json'))
 const methods = {}
 for (const { visibility, name, sig, file } of sigs) {
@@ -25,7 +25,7 @@ for (const { visibility, name, sig, file } of sigs) {
 const path = 'src/vec-signatures.json'
 if (process.argv.includes('--refresh')) {
   await Bun.write(path, JSON.stringify(methods, null, 2) + '\n')
-  console.log(Object.keys(methods).length, 'signatures on Blood 0.0.22')
+  console.log(Object.keys(methods).length, 'signatures on Blood 0.0.23')
 } else {
   assert.deepEqual(methods, await Bun.file(path).json())
   const { vectors } = await import('../src/vec.js')

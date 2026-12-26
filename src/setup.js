@@ -34,7 +34,7 @@ export const packages = [
         'Use a published package',
         'The standard library is already available. If the application needs the separate csv library, change into the application directory first. Blood can download this package from GitHub, so the first run may need a network connection.',
         shell('cd app\nblood pkg add csv\nblood pkg lock\nblood pkg why csv'),
-        'The manifest describes dependencies and `package.lock` records the resolved versions. Keep both with your source. Before granting a dependency filesystem or network access, read the [package guide](https://github.com/anomalyco/blood/blob/v0.0.22/docs/guide/packages.md) for how permissions travel through dependencies.',
+        'The manifest describes dependencies and `package.lock` records the resolved versions. Keep both with your source. Before granting a dependency filesystem or network access, read the [package guide](https://github.com/anomalyco/blood/blob/v0.0.23/docs/guide/packages.md) for how permissions travel through dependencies.',
       ],
     ],
   },
@@ -52,7 +52,7 @@ export const setup = [
         'Check the terminal first',
         shell('blood --version\nblood check'),
         'If these commands work in your usual terminal but fail inside the editor, check the editor’s search path. Restart it after [installing Blood](#installation). A language server also needs to find the same compiler.',
-        'The [release source](https://github.com/anomalyco/blood/archive/refs/tags/v0.0.22.zip) contains the [editor integrations](https://github.com/anomalyco/blood/tree/v0.0.22/editors). Extract the archive outside your project. The paths below start in the extracted folder.',
+        'The [release source](https://github.com/anomalyco/blood/archive/refs/tags/v0.0.23.zip) contains the [editor integrations](https://github.com/anomalyco/blood/tree/v0.0.23/editors). Extract the archive outside your project. The paths below start in the extracted folder.',
       ],
       [
         'VS Code and compatible editors',
@@ -67,7 +67,7 @@ export const setup = [
       ],
       [
         'Neovim and other editors',
-        'Follow the [Neovim instructions](https://github.com/anomalyco/blood/tree/v0.0.22/editors/nvim) to register the file type and Tree-sitter parser. For an editor that supports a custom language server, use these settings.',
+        'Follow the [Neovim instructions](https://github.com/anomalyco/blood/tree/v0.0.23/editors/nvim) to register the file type and Tree-sitter parser. For an editor that supports a custom language server, use these settings.',
         table(
           ['Setting', 'Value'],
           ['Command', '`blood`'],
@@ -87,7 +87,7 @@ export const setup = [
     sections: [
       [
         'Give it the project context',
-        'Start in the package root. A new project includes `AGENTS.md` with commands for exploring the language. If your tool doesn’t discover that file, point it there explicitly. The [Blood skill](https://github.com/anomalyco/blood/blob/v0.0.22/skills/blood/SKILL.md) describes the workflow in more detail.',
+        'Start in the package root. A new project includes `AGENTS.md` with commands for exploring the language. If your tool doesn’t discover that file, point it there explicitly. The [Blood skill](https://github.com/anomalyco/blood/blob/v0.0.23/skills/blood/SKILL.md) describes the workflow in more detail.',
         'Ask the agent to run these commands and show which signature it used. You can run the same commands yourself. Run `show` and `map` from the directory containing `package.blood` or `workspace.blood`.',
         shell(
           "blood --version\nblood guide list\nblood show std.Vec.push --sig\nblood map 'std.Vec.*' --sig",

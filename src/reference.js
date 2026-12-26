@@ -258,7 +258,7 @@ test "append a name" {
       ],
       [
         'What runs when you press Run?',
-        'Unchanged programs are already compiled to WebAssembly. Opening an editor starts preparing the Blood 0.0.22 compiler in the background. If your browser reports Data Saver, preparation waits until an edit or test needs it.',
+        'Unchanged programs are already compiled to WebAssembly. Opening an editor starts preparing the Blood 0.0.23 compiler in the background. If your browser reports Data Saver, preparation waits until an edit or test needs it.',
         'The browser saves complete pieces of the download when possible. If you leave midway, it can request the remaining bytes on your next visit. Private browsing, storage limits or clearing site data can force a new download.',
         'For edits and tests, the compiler checks the source and the Blood virtual machine runs it in a worker. You can keep reading while it runs. The offline edition includes that compiler.',
         { offline: true },
@@ -277,7 +277,7 @@ test "append a name" {
     keywords:
       'official upstream language guide examples style reference standard library documentation',
     intro:
-      'This independent book follows Blood 0.0.22. The links here point to that release so the source, examples and syntax agree with the toolchain used in the chapters.',
+      'This independent book follows Blood 0.0.23. The links here point to that release so the source, examples and syntax agree with the toolchain used in the chapters.',
     sections: [
       [
         'Language and library',
@@ -285,31 +285,31 @@ test "append a name" {
           ['For', 'Read'],
           [
             'Setup and releases',
-            '[README](https://github.com/anomalyco/blood/tree/v0.0.22) and [0.0.22 downloads](https://github.com/anomalyco/blood/releases/tag/v0.0.22)',
+            '[README](https://github.com/anomalyco/blood/tree/v0.0.23) and [0.0.23 downloads](https://github.com/anomalyco/blood/releases/tag/v0.0.23)',
           ],
           [
             'Syntax',
-            '[Language guide](https://github.com/anomalyco/blood/blob/v0.0.22/docs/guide/language.md) and [examples](https://github.com/anomalyco/blood/tree/v0.0.22/examples)',
+            '[Language guide](https://github.com/anomalyco/blood/blob/v0.0.23/docs/guide/language.md) and [examples](https://github.com/anomalyco/blood/tree/v0.0.23/examples)',
           ],
           [
             'Memory',
-            '[Ownership](https://github.com/anomalyco/blood/blob/v0.0.22/docs/guide/ownership.md) and [bytes](https://github.com/anomalyco/blood/blob/v0.0.22/docs/guide/bytes.md)',
+            '[Ownership](https://github.com/anomalyco/blood/blob/v0.0.23/docs/guide/ownership.md) and [bytes](https://github.com/anomalyco/blood/blob/v0.0.23/docs/guide/bytes.md)',
           ],
           [
             'Program structure',
-            '[Packages](https://github.com/anomalyco/blood/blob/v0.0.22/docs/guide/packages.md) and [services and errors](https://github.com/anomalyco/blood/blob/v0.0.22/docs/guide/effects.md)',
+            '[Packages](https://github.com/anomalyco/blood/blob/v0.0.23/docs/guide/packages.md) and [services and errors](https://github.com/anomalyco/blood/blob/v0.0.23/docs/guide/effects.md)',
           ],
           [
             'Testing and performance',
-            '[Tests](https://github.com/anomalyco/blood/blob/v0.0.22/docs/guide/testing.md), [concurrency](https://github.com/anomalyco/blood/blob/v0.0.22/docs/guide/concurrency.md) and [profiling](https://github.com/anomalyco/blood/blob/v0.0.22/docs/guide/perf.md)',
+            '[Tests](https://github.com/anomalyco/blood/blob/v0.0.23/docs/guide/testing.md), [concurrency](https://github.com/anomalyco/blood/blob/v0.0.23/docs/guide/concurrency.md) and [profiling](https://github.com/anomalyco/blood/blob/v0.0.23/docs/guide/perf.md)',
           ],
           [
             'Conventions',
-            '[Style](https://github.com/anomalyco/blood/blob/v0.0.22/docs/guide/style.md) and [naming](https://github.com/anomalyco/blood/blob/v0.0.22/docs/guide/naming.md)',
+            '[Style](https://github.com/anomalyco/blood/blob/v0.0.23/docs/guide/style.md) and [naming](https://github.com/anomalyco/blood/blob/v0.0.23/docs/guide/naming.md)',
           ],
           [
             'Definitions',
-            '[Standard library source](https://github.com/anomalyco/blood/tree/v0.0.22/std) and [packages maintained with Blood](https://github.com/anomalyco/blood/tree/v0.0.22/pkg)',
+            '[Standard library source](https://github.com/anomalyco/blood/tree/v0.0.23/std) and [packages maintained with Blood](https://github.com/anomalyco/blood/tree/v0.0.23/pkg)',
           ],
         ),
       ],
